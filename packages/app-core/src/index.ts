@@ -18,3 +18,7 @@ export { applyKey } from './keypad.js';
 export type { Key } from './keypad.js';
 export { addExpense, checkDraft, newDraft, switchSplitMethod } from './draft.js';
 export type { DraftCheck, ExpenseDraft, PaidBy, SplitInput } from './draft.js';
+export { debtLine, entryLine, groupNets, groupTransfers, homeSummary, myStatus } from './balances.js';
+export type { EntryLine, GroupCard } from './balances.js';
+export { checkPayment, recordPayment } from './payment.js';
+export type { PaymentCheck, PaymentInput } from './payment.js';
