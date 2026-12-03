@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { isAllowedIn } from "./licence-expression.mjs";
+import { isAllowedIn, packageName } from "./licence-expression.mjs";
 import { splitScans } from "./licence-scan.mjs";
 
 // `pnpm licenses list --json` prints { "<licence>": [{ name, versions[], ... }] }.
@@ -27,9 +27,12 @@ if (prod.length === 0) {
 const bad = [];
 for (const [scope, pkgs] of [["prod", prod], ["dev", dev]]) {
   for (const p of pkgs) {
-    if (isAllowedIn(scope, p.licence)) {
+    const name = packageName(p.id);
+    if (isAllowedIn(scope, p.licence, name)) {
       if (scope === "dev" && !isAllowedIn("prod", p.licence)) {
         console.log(`note: accepted dev-only MPL-2.0 exception: ${p.id}`);
+      } else if (scope === "prod" && !isAllowedIn("prod", p.licence)) {
+        console.log(`note: accepted MPL-2.0 build-tool exception: ${p.id}`);
       }
     } else {
       bad.push(`[${scope}] ${p.id}  ${p.licence}`);
