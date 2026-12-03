@@ -66,7 +66,7 @@
 - Produces (`copy.ts`): `formatMoney(minor: bigint, code: CurrencyCode): string`; `personName(group: Group, id: PersonId, me: PersonId): string` (`"You"` for me).
 - Produces (`state.ts`):
   - `emptyState(): AppState`
-  - `setProfile(s: AppState, p: Profile): AppState`: name trimmed, 1–40.
+  - `setProfile(s: AppState, p: Profile): AppState`: name trimmed, 1–40. If a profile already exists, its `id` is kept and `p.id` is ignored: the profile id is the guest identity (design decision 12) and never changes.
   - `createGroup(s, input: { name: string; type: GroupType; currency: CurrencyCode }, id: string, now: number): AppState`: needs a profile; adds the profile as the first member `{ id: profile.id, name: profile.name, isOwner: true, isPlaceholder: false, joinedAt: now }`.
   - `addMember(s, groupId: string, name: string, id: string, now: number): AppState`: `isPlaceholder: true`.
   - `removeMember(s, groupId: string, memberId: PersonId): AppState`: only a placeholder that appears in no entry.
@@ -76,6 +76,7 @@
 - [ ] **Step 1: Write failing tests**
   - `formatMoney(4334n, 'QAR') === 'QAR 43.34'`, `formatMoney(-4334n, 'QAR') === 'QAR 43.34'`, `formatMoney(1000n, 'KWD') === 'KWD 1.000'`.
   - `setProfile` with name `"   "` throws code `NAME_REQUIRED`; with 41 characters throws `NAME_TOO_LONG`; `" Khalid "` is stored as `"Khalid"`.
+  - `setProfile` a second time with a different `id` and name `"Khalid A"` keeps the first `id` and stores the new name.
   - `createGroup` without a profile throws `NO_PROFILE`; a name of 51 characters throws `NAME_TOO_LONG`; on success the group has one member who is the owner and not a placeholder.
   - `addMember(s, g, "sara")` after `"Sara"` throws `DUPLICATE_MEMBER` with message `There is already a member called Sara. Use a different name, e.g. sara 2.`
   - Adding member 101 throws `GROUP_FULL` with message `A group can have up to 100 members.`
@@ -206,14 +207,14 @@
 - Produces:
   - `theme.ts`: `colors: Record<ColorName, string>` from `color[name].dark`; `space`, `radius`, `type` as numbers (`'16px'` → `16`).
   - `env.ts`: `newId(): string` (`expo-crypto` `randomUUID`), `now(): number`, `today(): string` (`YYYY-MM-DD` in the device time zone), `deviceDefaults(): { currency: CurrencyCode; timeZone: string }` (region rules from design decision 5, via `expo-localization`).
-  - `store.tsx`: `<StoreProvider storage?>`, `useStore(): { state: AppState; ready: boolean; update(fn: (s: AppState) => AppState): void }`. Loads with `deserialize` on start (falls back to `emptyState()` and logs on `BAD_STATE`), saves with `serialize` after every `update`. Key `hisabna.state.v1`. `update` lets `AppError` escape to the caller, so screens can show `error.message`.
+  - `store.tsx`: `<StoreProvider storage?>`, `useStore(): { state: AppState; ready: boolean; update(fn: (s: AppState) => AppState): void }`. Loads with `deserialize` on start (on `BAD_STATE` it first copies the unreadable text to `hisabna.state.v1.unreadable`, so the next save cannot destroy the guest's only copy, then falls back to `emptyState()` and logs), saves with `serialize` after every `update`. Key `hisabna.state.v1`. `update` lets `AppError` escape to the caller, so screens can show `error.message`.
   - `ui/*`: `Button({ label, onPress, variant: 'primary' | 'secondary' | 'ghost', disabled })`, `TextField({ label, value, onChangeText, error, maxLength })`, `Chip({ label, selected, onPress })`, `TopBar({ title, onBack?, onClose?, right? })`, `Avatar({ name })` (initial), `MoneyText({ minor, currency, direction?: 'owe' | 'owed' })` (renders `↑ You owe` / `↓ You are owed` in words, never colour alone), `NumberPad({ onKey(key: Key) })`, `Banner({ tone: 'info' | 'error', text })`, `Screen({ children })` (safe area, `colors.bg`).
   - `app/_layout.tsx`: wraps a `Stack` in `StoreProvider`; until `ready` renders nothing; if `state.profile` is null, redirects to `/profile`.
 
 - [ ] **Step 1: Scaffold** the app, add the workspace dependencies (`@hisabna/app-core`, `@hisabna/money`, `@hisabna/ledger`, `@hisabna/tokens`: `workspace:*`) and `expo-router`, `expo-crypto`, `expo-localization`, `@react-native-async-storage/async-storage`, `jest-expo`, `@testing-library/react-native`. Use `npx expo install` for Expo packages, so their versions match the SDK.
 - [ ] **Step 2: Check Metro resolves workspace packages.** `cd apps/mobile && npx expo start --ios` (or `--android`): the stub Home renders. Only if Metro fails to resolve `@hisabna/*`, add `watchFolders` and `nodeModulesPaths` to `metro.config.js` (design spec §Architecture).
 - [ ] **Step 3: Write failing tests**
-  - `store.test.tsx`: `update(s => setProfile(s, p))` and then a fresh `StoreProvider` on the same mock storage loads a state whose `profile.name` matches; storage holding `"{bad"` loads `emptyState()`.
+  - `store.test.tsx`: `update(s => setProfile(s, p))` and then a fresh `StoreProvider` on the same mock storage loads a state whose `profile.name` matches; storage holding `"{bad"` loads `emptyState()`, and after one `update` the key `hisabna.state.v1.unreadable` still holds `"{bad"`.
   - `ui.test.tsx`: `MoneyText` with `direction: 'owe'` renders the text `You owe`; `Button` with `disabled` does not call `onPress`; `NumberPad` calls `onKey('back')` when the backspace is pressed (accessibility label `Delete`).
 - [ ] **Step 4: Run and see them fail.** `pnpm --filter @hisabna/mobile test`.
 - [ ] **Step 5: Implement** `theme`, `env`, `store`, `ui/*` and the route stubs. Every pressable has an accessibility label and a 44 pt minimum tap target.

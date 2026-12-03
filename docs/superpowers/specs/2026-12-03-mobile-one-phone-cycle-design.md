@@ -26,7 +26,7 @@ It uses the real `money` and `ledger` packages, so the split and balance rules a
 | 9 | Balances | 08 |
 | 10 | Record a payment | 09, 74 |
 
-- One phone, data stored on the device. No server, no sign-in.
+- One phone, data stored on the device. No server, no sign-in. This is guest mode, the first auth deliverable (decision 12).
 - English only. Arabic and right-to-left are deferred.
 - Group's "Settle up" opens Balances (Choose a debt, 68, is not built).
 - Work runs as one foundation step, then three parallel screen streams. A server stream is a separate plan.
@@ -68,6 +68,7 @@ Sign-in and Enter code, invites and joining, Activity, Account, Expense detail a
 9. **Single-person expense:** "This expense only involves you, so it doesn't change any balance." when it is you, otherwise the person's name.
 10. **Record a payment** shows no payee bank details (no accounts yet), and its info line drops "Sara will be asked to confirm".
 11. **Home** has no Add expense button and no bottom navigation in this plan: both lead to screens not built yet. "Join with a link or code" is hidden.
+12. **Guest identity:** the person using the app is a guest. `profile.id`, made once with `newId()` on the Profile screen and saved with the state, is the guest's identity: every group membership and entry share points at it, and it never changes (editing the profile keeps it). When email and password sign-in arrives (the next auth deliverable, replacing the handbook's phone code), signing up upgrades this guest by linking `profile.id` to the new account, so no group or entry has to be rewritten. Edge cases: (a) a guest's data lives only on this phone, so deleting the app or clearing its storage loses it with no recovery until sign-up exists; (b) unreadable saved state is kept aside, never overwritten (Task 4 store); (c) the owner `Member.name` is a copy taken when the group is made, so renaming the profile leaves it stale, which this plan accepts because the app always shows the owner as "You".
 
 ## Left to the builder
 

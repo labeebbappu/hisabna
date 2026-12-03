@@ -38,6 +38,7 @@ Open items:
 
 Plan: docs/superpowers/plans/2026-12-03-mobile-one-phone-cycle.md
 Design: docs/superpowers/specs/2026-12-03-mobile-one-phone-cycle-design.md
+Auth: this cycle is guest mode, the first auth deliverable; `profile.id` is the guest identity (design decision 12). Email and password sign-in with an emailed code comes next.
 
 | # | Task | Branch | Status |
 |---|---|---|---|
