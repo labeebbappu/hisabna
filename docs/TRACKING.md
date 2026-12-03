@@ -33,3 +33,20 @@ Open items:
   - percent input parser with 2 decimals (line 5173)
   - calculator expressions (line 5193); digit display setting (line 3687)
   - developer decisions: §7.4 vs T39, 0% payer, fallback target (PF-02 vs S-EXP-SPLIT), negative-diff spreading
+
+# Mobile one-phone cycle
+
+Plan: docs/superpowers/plans/2026-12-03-mobile-one-phone-cycle.md
+Design: docs/superpowers/specs/2026-12-03-mobile-one-phone-cycle-design.md
+
+| # | Task | Branch | Status |
+|---|---|---|---|
+| 1 | app-core: state, actions, persistence | feat/app-core-state | not started |
+| 2 | app-core: keypad and expense draft | feat/app-core-draft | not started |
+| 3 | app-core: balances, home summary, payments | feat/app-core-balances | not started |
+| 4 | mobile foundation: Expo, theme, UI kit, store | feat/mobile-foundation | not started |
+| 5 | Profile and Home | feat/mobile-onboarding | not started |
+| 6 | New group and Add members | feat/mobile-onboarding | not started |
+| 7 | Add expense, Paid by, Split | feat/mobile-add-expense | not started |
+| 8 | Group, Balances, Record a payment | feat/mobile-settle | not started |
+| 9 | Full-cycle test and device run | test/mobile-cycle | not started |

@@ -86,7 +86,7 @@
 - [ ] **Step 2: Run and see them fail.** `pnpm --filter @hisabna/app-core test`. Expected: FAIL, modules not found.
 - [ ] **Step 3: Implement** the files above. Export everything from `src/index.ts`. `eslint.config.js` applies `purePackageRules` like `packages/money`.
 - [ ] **Step 4: Run and see them pass.** `pnpm --filter @hisabna/app-core test && pnpm --filter @hisabna/app-core lint && pnpm --filter @hisabna/app-core typecheck`. Expected: all pass.
-- [ ] **Step 5: Commit and update tracking.** Add a "Mobile one-phone cycle" table to `docs/TRACKING.md` (rows Tasks 1–9) and mark Task 1 done. `git commit -s -m "feat(app-core): app state, actions and persistence"`
+- [ ] **Step 5: Commit and update tracking.** Mark Task 1 done in the "Mobile one-phone cycle" table in `docs/TRACKING.md`. `git commit -s -m "feat(app-core): app state, actions and persistence"`
 
 ---
 
