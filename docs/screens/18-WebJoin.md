@@ -28,7 +28,7 @@ A friend opens an invite link, QR or code in the browser and joins the group wit
 ## Business logic
 - Before joining, show only the group name, member count and member first names; never other groups or anyone's phone, email or payment details [handbook S-WEB-JOIN Must not, HANDOFF §3].
 - "Who are you?" lists unclaimed placeholders plus "I'm someone new"; names linked to a real account show "Joined" and cannot be picked [handbook S-WEB-JOIN, PF-14].
-- Picking an existing name needs Owner approval; the Owner can also release a name [spec §7.6, §9].
+- Picking an existing name needs Owner approval; the Owner can also release a name [spec §7.5, §9].
 - A duplicate new name: "There is already a member called Ali. Use a different name, e.g. Ali K." [handbook S-WEB-JOIN, copy.md].
 - An inactive link or code: "This invite link is no longer active. Ask for a new one." [copy.md].
 - Joining is rate-limited to 10 attempts per minute per IP; the 11th is rejected [handbook S-WEB-JOIN].

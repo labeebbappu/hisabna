@@ -27,8 +27,8 @@ Change any field of an existing expense. The screen previews how each person's b
 - Amount change on an unequal split: exact amounts scale by the same ratio; percentages and shares stay; banner "Shares were rescaled to the new total. Check them before saving." [handbook S-EXP-EDIT] [T18] [copy.md].
 - Same blocking messages as Add expense when split or payers are invalid [handbook S-EXP-EDIT].
 - On save: version + 1, balances recomputed [handbook S-EXP-EDIT] [HANDOFF §3 invariant 7].
-- A system change-log comment lists every changed field old → new [T19]; two edits within 60 s merge into one log entry and one notification [T20] [spec §7 rule 7].
-- Conflicts (spec override): a stale write to a money field is rejected and the user reviews both versions; non-money fields merge automatically, logged, other author notified [spec §7 rule 5] [T39].
+- A system change-log comment lists every changed field old → new [T19]; two edits within 60 s merge into one log entry and one notification [T20] [spec §7 rule 6].
+- Conflicts (spec override): a stale write to a money field is rejected and the user reviews both versions; non-money fields merge automatically, logged, other author notified [spec §7 rule 4] [T39].
 - The actor is never notified of their own change [T50].
 - Worked numbers: old QAR 100.00 ÷ 3 = 33.33 / 33.33 / 33.34 (payer keeps 33.34); new QAR 120.00 ÷ 3 = 40.00 each. Correct [T09] [PF-02].
 

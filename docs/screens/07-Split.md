@@ -28,7 +28,7 @@ Choose how the expense amount is divided between people, with a live footer that
 - Blocked messages: "QAR 20.00 left to assign." (T13), "10% left to assign." (T14), "Ali's share would be below zero after the adjustment." (T15) [handbook S-EXP-SPLIT, copy.md].
 - Live footer format: "QAR 280.00 of QAR 300.00 — QAR 20.00 left" [handbook S-EXP-SPLIT, copy.md].
 - Equal rounding: floor(total ÷ people); leftover units to the payer if in the split, else one unit each to the first people in member order (T09, T10, T11) [PF-02].
-- Percent and Shares: each share rounded half-up; the difference goes to the payer, else the largest share; overshoot is taken back from the largest share (ties by member order) [PF-02, spec §7.3].
+- Percent and Shares: each share rounded half-up; the difference goes to the payer, else the largest share; overshoot is taken back from the largest share (ties by member order) [PF-02, spec §7.2].
 - Several payers: the remainder goes to the largest payer (ties by member order) [spec §7.2].
 - Shares 2.5 / 1 / 1 on QAR 450 give 250.00 / 100.00 / 100.00 (T16) [T16].
 - Never silently drop or invent a minor unit [handbook S-EXP-SPLIT Must not].

@@ -23,7 +23,7 @@ The user gives each person a number of shares, and the amount is divided in prop
 ## Business logic
 - Total shares must be greater than 0 [handbook S-EXP-SPLIT].
 - Shares may be fractional: 2.5 / 1 / 1 on QAR 450 gives 250.00 / 100.00 / 100.00 [T16].
-- Each share is rounded half-up; the difference goes to the payer, else the largest share [PF-02]. Overshoot is taken back from the largest share, ties by member order [spec §7 rule 3].
+- Each share is rounded half-up; the difference goes to the payer, else the largest share [PF-02]. Overshoot is taken back from the largest share, ties by member order [spec §7 rule 2].
 - A group with default weights starts new expenses as Shares, labelled "split by group shares" [handbook S-EXP-SPLIT].
 - On amount edit, shares stay unchanged and amounts are recomputed [handbook S-EXP-EDIT].
 - Saved: split_method, split_input, EntryShare; Σowed = Σpaid = total [spec §7 rule 1].

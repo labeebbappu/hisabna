@@ -26,7 +26,7 @@ Edit the group's details and money rules, see members and their roles, invite pe
 ## Business logic
 - Roles in the MVP: Owner and Editor only; Viewer and lock mode are v1 [spec §9].
 - Remove member and change roles are Owner only; delete is Owner only; the server rejects non-Owner calls with 403 (T24) [handbook S-GRP-SET, PF-03, T24].
-- Leave needs a zero net in every currency: "You can't leave while you owe or are owed money in this group. Settle up first." The last Owner must name another Owner first [PF-03, copy.md, spec §7.8].
+- Leave needs a zero net in every currency: "You can't leave while you owe or are owed money in this group. Settle up first." The last Owner must name another Owner first [PF-03, copy.md, spec §7.7].
 - Leaving with balance 0 is allowed; past entries show "Ali (left)" (T27) [T27].
 - Removing a member with a balance: handbook blocks it with "Ali still owes QAR 93.33. Settle up first." (T26); the spec lets an Owner record a write-off entry instead [handbook S-GRP-SET, spec §9].
 - Delete needs the exact group name typed; the group goes to "Recently deleted" for 30 days and any Owner can restore it (T25) [PF-05, T25].

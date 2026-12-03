@@ -26,7 +26,7 @@ Shows the Percent split when the percentages do not reach 100%, so the user cann
 - When not valid, save is blocked: "10% left to assign." [T14, copy.md].
 - Live footer format: "90% of 100% — 10% left" [handbook §10.6].
 - Rounding: each share is rounded half-up; the difference (+ or −) goes to the payer, else to the largest share [PF-02, HANDOFF §3].
-- Where rounding overshoots, the difference is taken back from the largest share, ties by member order [spec §7.3].
+- Where rounding overshoots, the difference is taken back from the largest share, ties by member order [spec §7.2].
 - Every remainder is assigned by the rounding rule; never drop or invent a minor unit [handbook S-EXP-SPLIT].
 - An entry is accepted only if Σpaid = Σowed = total [spec §7.1].
 - Worked numbers: on QAR 100.00, 50% / 30% / 10% give 50.00 / 30.00 / 10.00 exactly; 50 + 30 + 10 = 90%, so 10% is left. Message and footer agree.

@@ -20,7 +20,7 @@ Confirms that the user wants to leave a group. Leaving is allowed only when thei
 - **Ghost button "Stay":** returns to Group settings.
 
 ## Business logic
-- Anyone can leave; the member's net must be exactly 0 in every currency. [PF-03, spec §7.8, HANDOFF §3 invariant 4]
+- Anyone can leave; the member's net must be exactly 0 in every currency. [PF-03, spec §7.7, HANDOFF §3 invariant 4]
 - If not zero: "You can't leave while you owe or are owed money in this group. Settle up first." [copy.md, PF-03]
 - The last Owner must name another Owner before leaving. [PF-03, handbook S-GRP-SET]
 - Leaving sets `member.left_at`; past entries keep the name as "Ali (left)"; Activity logs "Ali left the group". [PF-03, T27]
