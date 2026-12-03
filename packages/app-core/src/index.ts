@@ -14,3 +14,7 @@ export type { AppErrorCode } from './errors.js';
 export { formatMoney, personName } from './copy.js';
 export { addMember, createGroup, emptyState, getGroup, removeMember, setProfile } from './state.js';
 export { deserialize, serialize } from './persist.js';
+export { debtLine, entryLine, groupNets, groupTransfers, homeSummary, myStatus } from './balances.js';
+export type { EntryLine, GroupCard } from './balances.js';
+export { checkPayment, recordPayment } from './payment.js';
+export type { PaymentCheck, PaymentInput } from './payment.js';
