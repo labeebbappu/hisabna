@@ -19,7 +19,7 @@ Branch: work now flows through task branches into `dev` (see docs/WORKFLOW.md); 
 | D | Design: tokens package, screen mockups and design docs | done, reviewed | PR #5 (branch feat/design-tokens); details in docs/design/TRACKING.md |
 
 Docs:
-- `docs/data-model.md`: MVP ER diagram approved 2026-12-03, input to the DB schema task. Follow-ups in its §7: log retention vs Qatar Law 13 of 2016, partition log tables before launch.
+- `docs/data-model.md`: MVP ER diagram approved 2026-12-03, input to the DB schema task. Follow-ups in its §7: log retention vs Qatar Law 13 of 2016, partition log tables before launch, write-off allocation (screen 44 open point). Screen notes' spec §7 rule citations renumbered to match the spec.
 - Decided 2026-12-03: strict atomicity (one `SERIALIZABLE` transaction per operation) and a log for every transaction (`OperationLog` + trigger-written `RowChange`). Spec §7 rules 6, 8, 9; data model §4.
 
 Open items:

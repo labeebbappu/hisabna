@@ -25,13 +25,13 @@ The user sets a percentage for each person. The computed amount shows under each
 - Percentages must sum to 100.00% [handbook S-EXP-SPLIT].
 - If not, save is blocked with "10% left to assign." (for 90%) [T14] [copy.md].
 - Each share is rounded half-up in minor units; the difference goes to the payer, else the largest share [PF-02] [HANDOFF §3].
-- Spec override: rounding that overshoots takes the difference back from the largest share (ties by member order) [spec §7 rule 3]. With several payers, the remainder goes to the largest payer [spec §7 rule 2].
+- Spec override: rounding that overshoots takes the difference back from the largest share (ties by member order) [spec §7 rule 2]. With several payers, the remainder goes to the largest payer [spec §7 rule 2].
 - No minor unit may be dropped or invented [handbook S-EXP-SPLIT, Must not].
 - On edit of the amount, percentages stay unchanged and amounts are recomputed [handbook S-EXP-EDIT].
 - Saved: split_method, split_input, EntryShare; Σowed = Σpaid = total [spec §7 rule 1].
 - Worked numbers: 50% / 30% / 20% of QAR 100.00 = 50.00 / 30.00 / 20.00, sum 100.00, no remainder. Correct.
 
 ## Open points
-- The note says the extra unit goes "to the person who paid". That matches the handbook for an undershoot, but the spec takes an overshoot back from the largest share [spec §7 rule 3]. The note should cover both, and use "the person who paid the most" for several payers.
+- The note says the extra unit goes "to the person who paid". That matches the handbook for an undershoot, but the spec takes an overshoot back from the largest share [spec §7 rule 2]. The note should cover both, and use "the person who paid the most" for several payers.
 - The handbook footer format "QAR 280.00 of QAR 300.00 — QAR 20.00 left" [copy.md] is not used; the footer shows only "Total 100%".
 - Percentages with decimals (e.g. 33.33%) are allowed by "100.00%" [handbook S-EXP-SPLIT] but the mockup shows whole numbers only.

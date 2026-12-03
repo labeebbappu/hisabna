@@ -48,7 +48,7 @@ These are required by the design spec or the exit tests (T-numbers are from HAND
 
 | Flow | Mockup |
 |---|---|
-| Conflicting edits to money fields (spec §7.5) | Review conflicting edits |
+| Conflicting edits to money fields (spec §7.4) | Review conflicting edits |
 | Payee disputes or voids a payment (T33) | Dispute and void payment |
 | OTP lockout after 5 wrong codes (T03) | Too many attempts, Wrong code, Code expired |
 | No network at sign-in | Sign in, no network |

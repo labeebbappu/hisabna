@@ -36,7 +36,7 @@ The full, unlimited history of every change in the user's groups, with Restore a
 - Confirm received sets the payment status to Confirmed [handbook S-ACT-01].
 - The activity log is append-only; the feed cannot be cleared [HANDOFF §3, handbook S-ACT-01 Must not].
 - Your own actions appear here but never trigger a notification (T50) [T50, PF-08].
-- Repeat edits by the same person within 60 s merge into one entry and one notification (T20) [T20, spec §7.7].
+- Repeat edits by the same person within 60 s merge into one entry and one notification (T20) [T20, spec §7.6].
 - Worked numbers: Groceries 90.00 ÷ 3 = 30.00; Kahramaa 240.00 ÷ 3 = 80.00; Karahi you lent 100.00 − 33.34 = 66.66. Correct.
 
 ## Open points

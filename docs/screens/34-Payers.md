@@ -26,7 +26,7 @@ When more than one person paid, the user enters how much each person paid. The a
 - The live line shows what is left, e.g. "QAR 50.00 left" [handbook S-EXP-01].
 - With several payers the rounding remainder goes to the largest payer, ties by member order [spec §7 rule 2]. The note matches the spec.
 - An expense must involve at least 2 different people; one paid only for themselves is rejected: "This expense only involves Ali, so it doesn't change any balance." [T17] [handbook S-EXP-01].
-- Amount, paid_by, split method, split input and shares merge as one unit and are revalidated after every merge [spec §7 rule 4].
+- Amount, paid_by, split method, split input and shares merge as one unit and are revalidated after every merge [spec §7 rule 3].
 - Accepted only if Σpaid = Σowed = total [spec §7 rule 1].
 - Worked numbers: 60.00 + 40.00 + 0.00 = 100.00. Correct.
 

@@ -23,7 +23,7 @@ The group Owner approves or rejects someone who picked an existing placeholder n
 - **Release note**: "Releasing a name signs that person out and makes the name free to claim again. Their past expenses stay."
 
 ## Business logic
-- Placeholder claims need Owner approval, plus an Owner "release identity" action [spec §9] [spec §7 rule 6] [HANDOFF §6.1].
+- Placeholder claims need Owner approval, plus an Owner "release identity" action [spec §9] [spec §7 rule 5] [HANDOFF §6.1].
 - Until approved, the claimant must not see balances (mockup text; follows from HANDOFF §6.1, where a claimant could otherwise see the member's balances and history).
 - A placeholder already linked to a real account cannot be claimed and shows "Joined" [PF-14] [handbook S-WEB-JOIN].
 - Two placeholders that could match in one group: ask which one is you [PF-14].
