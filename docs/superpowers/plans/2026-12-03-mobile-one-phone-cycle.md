@@ -66,7 +66,7 @@
 - Produces (`copy.ts`): `formatMoney(minor: bigint, code: CurrencyCode): string`; `personName(group: Group, id: PersonId, me: PersonId): string` (`"You"` for me).
 - Produces (`state.ts`):
   - `emptyState(): AppState`
-  - `setProfile(s: AppState, p: Profile): AppState`: name trimmed, 1–40.
+  - `setProfile(s: AppState, p: Profile): AppState`: name trimmed, 1–40. If a profile already exists, its `id` is kept and `p.id` is ignored: the profile id is the guest identity (design decision 12) and never changes.
   - `createGroup(s, input: { name: string; type: GroupType; currency: CurrencyCode }, id: string, now: number): AppState`: needs a profile; adds the profile as the first member `{ id: profile.id, name: profile.name, isOwner: true, isPlaceholder: false, joinedAt: now }`.
   - `addMember(s, groupId: string, name: string, id: string, now: number): AppState`: `isPlaceholder: true`.
   - `removeMember(s, groupId: string, memberId: PersonId): AppState`: only a placeholder that appears in no entry.
@@ -76,6 +76,7 @@
 - [ ] **Step 1: Write failing tests**
   - `formatMoney(4334n, 'QAR') === 'QAR 43.34'`, `formatMoney(-4334n, 'QAR') === 'QAR 43.34'`, `formatMoney(1000n, 'KWD') === 'KWD 1.000'`.
   - `setProfile` with name `"   "` throws code `NAME_REQUIRED`; with 41 characters throws `NAME_TOO_LONG`; `" Khalid "` is stored as `"Khalid"`.
+  - `setProfile` a second time with a different `id` and name `"Khalid A"` keeps the first `id` and stores the new name.
   - `createGroup` without a profile throws `NO_PROFILE`; a name of 51 characters throws `NAME_TOO_LONG`; on success the group has one member who is the owner and not a placeholder.
   - `addMember(s, g, "sara")` after `"Sara"` throws `DUPLICATE_MEMBER` with message `There is already a member called Sara. Use a different name, e.g. sara 2.`
   - Adding member 101 throws `GROUP_FULL` with message `A group can have up to 100 members.`
