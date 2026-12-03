@@ -8,6 +8,7 @@
   --text: #f3f5f7;
   --text-muted: #9aa6b2;
   --accent: #fee715;
+  --accent-edge: #fee715;
   --on-accent: #101820;
   --owed: #3dd6c6;
   --owe: #ff7a59;
@@ -24,6 +25,7 @@
     --text: #101820;
     --text-muted: #56626f;
     --accent: #fee715;
+    --accent-edge: #857500;
     --on-accent: #101820;
     --owed: #0b7a6b;
     --owe: #b8431f;
@@ -40,6 +42,7 @@
   --text: #101820;
   --text-muted: #56626f;
   --accent: #fee715;
+  --accent-edge: #857500;
   --on-accent: #101820;
   --owed: #0b7a6b;
   --owe: #b8431f;
@@ -61,11 +64,11 @@
   --font-sans: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-arabic: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
 }
-.display-xl { font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -0.02em; }
-.display-l { font-size: 32px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em; }
-.amount { font-size: 28px; line-height: 32px; font-weight: 700; }
-.title { font-size: 20px; line-height: 28px; font-weight: 600; }
-.body { font-size: 16px; line-height: 24px; font-weight: 400; }
-.body-sm { font-size: 14px; line-height: 20px; font-weight: 400; }
-.label { font-size: 13px; line-height: 16px; font-weight: 600; }
-.caption { font-size: 12px; line-height: 16px; font-weight: 400; }
+.type-display-xl { font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -0.02em; }
+.type-display-l { font-size: 32px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em; }
+.type-amount { font-size: 28px; line-height: 32px; font-weight: 700; }
+.type-title { font-size: 20px; line-height: 28px; font-weight: 600; }
+.type-body { font-size: 16px; line-height: 24px; font-weight: 400; }
+.type-body-sm { font-size: 14px; line-height: 20px; font-weight: 400; }
+.type-label { font-size: 13px; line-height: 16px; font-weight: 600; }
+.type-caption { font-size: 12px; line-height: 16px; font-weight: 400; }

@@ -23,6 +23,8 @@ export const color = {
   'text-muted': { dark: '#9aa6b2', light: '#56626f' },
   /** Signal yellow. Primary-action fill and brand mark. Never yellow text on light surfaces. */
   accent: { dark: '#fee715', light: '#fee715' },
+  /** Outline for accent fills where the fill alone is too close to the background (light theme). */
+  'accent-edge': { dark: '#fee715', light: '#857500' },
   /** Text and icons placed on accent fills. */
   'on-accent': { dark: '#101820', light: '#101820' },
   /** Money you are owed. Always paired with words or an arrow. */

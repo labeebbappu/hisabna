@@ -16,6 +16,7 @@ Branch: work now flows through task branches into `dev` (see docs/WORKFLOW.md); 
 | 9 | Property-based invariant tests | done, reviewed | cd0a10f, c22c230 |
 | 10 | Lint rules and licence check | done, reviewed | (this PR) |
 | F | Final whole-branch review | done, reviewed | branch fix/final-review-fixes |
+| D | Design: tokens package, screen mockups and design docs | done, reviewed | PR #5 (branch feat/design-tokens); details in docs/design/TRACKING.md |
 
 Open items:
 - product spec rev 18 PDF; OTP provider; hosting region.

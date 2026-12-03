@@ -24,6 +24,6 @@ Strings the handbook fixes. Use them as written. Source: "Screen Workflows, Data
 | Home, overall | Overall, you are owed QAR 286.67 / you owe / You are all settled up |
 | Balances card | Ali gets back QAR 286.67 in total / Sara owes QAR 143.34 in total |
 
-Wording rule: a payment is always "recorded", never "sent". The app does not move money.
+Wording rule: the handbook bans saying a payment was "sent"; the app records payments and never moves money. Buttons say "Record payment". The handbook's own confirmation string above says "paid you", which is allowed: it reports what the payer says they did.
 
 Payment statuses: recorded, confirmed, disputed. See spec overrides in screens.md for "void".
