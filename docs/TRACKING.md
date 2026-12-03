@@ -55,4 +55,4 @@ Auth: this cycle is guest mode, the first auth deliverable; `profile.id` is the 
 | 6 | New group and Add members | feat/mobile-onboarding | done |
 | 7 | Add expense, Paid by, Split | feat/mobile-add-expense | done |
 | 8 | Group, Balances, Record a payment | feat/mobile-settle | done |
-| 9 | Full-cycle test and device run | test/mobile-cycle | not started |
+| 9 | Full-cycle test and device run | test/mobile-cycle | done (cycle test passes, iOS export bundles; the manual walkthrough on a device is still owed) |

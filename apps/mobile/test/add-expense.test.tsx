@@ -4,9 +4,6 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { STATE_KEY } from '../src/store';
 import { GROUP_ID, groupState, pressKeys, saveState } from './helpers/expense';
 
-// jest-expo's native module stub returns no UUID, so give the saved entry a known id.
-jest.mock('expo-crypto', () => ({ randomUUID: () => 'expense-1' }));
-
 const NEW = `/groups/${GROUP_ID}/expense/new`;
 
 beforeEach(async () => {
@@ -39,7 +36,7 @@ test('Save stores one expense of 10000 and returns to the group', async () => {
   const saved = deserialize((await AsyncStorage.getItem(STATE_KEY)) ?? '');
   expect(saved.entries).toHaveLength(1);
   const entry = saved.entries[0];
-  expect(entry?.id).toBe('expense-1');
+  expect(entry?.id).toMatch(/^id-\d+$/);
   expect(entry?.kind).toBe('expense');
   expect(entry?.total).toBe(10000n);
   expect(entry?.kind === 'expense' ? entry.description : null).toBe('Karahi dinner');
