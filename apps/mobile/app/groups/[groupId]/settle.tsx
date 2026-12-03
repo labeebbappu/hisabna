@@ -11,7 +11,7 @@ import {
 } from '@hisabna/app-core';
 import { formatMinor } from '@hisabna/money';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { newId, now, today } from '@/env';
 import { useStore } from '@/store';
@@ -46,6 +46,9 @@ export default function SettleScreen() {
   });
   const [method, setMethod] = useState<PaymentMethod>('fawran');
   const [saveError, setSaveError] = useState<string | null>(null);
+  // One id per visit and a guard, so a double tap records one payment.
+  const [entryId] = useState(newId);
+  const submitted = useRef(false);
 
   if (!group) {
     return (
@@ -71,10 +74,13 @@ export default function SettleScreen() {
   };
 
   const onRecord = () => {
+    if (submitted.current) return;
+    submitted.current = true;
     try {
-      update((s) => recordPayment(s, input, newId(), now(), today()));
+      update((s) => recordPayment(s, input, entryId, now(), today()));
     } catch (e) {
       if (e instanceof AppError) {
+        submitted.current = false;
         setSaveError(e.message);
         return;
       }

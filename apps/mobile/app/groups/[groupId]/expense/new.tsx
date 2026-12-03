@@ -1,6 +1,6 @@
 import { addExpense, AppError, applyKey, personName } from '@hisabna/app-core';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { previewLine, useDraft } from '@/draft';
 import { newId, now } from '@/env';
@@ -20,6 +20,9 @@ export default function NewExpenseScreen() {
   const { update } = useStore();
   const { groupId, group, me, draft, setDraft, check } = useDraft();
   const [saveError, setSaveError] = useState<string | null>(null);
+  // One id per visit and a guard, so a double tap saves one expense.
+  const [entryId] = useState(newId);
+  const submitted = useRef(false);
   const currency = group.currency;
 
   const paidBy = draft.paidBy;
@@ -37,10 +40,13 @@ export default function NewExpenseScreen() {
   const toGroup = () => router.dismissTo(`/groups/${groupId}`);
 
   const onSave = () => {
+    if (submitted.current) return;
+    submitted.current = true;
     try {
-      update((s) => addExpense(s, groupId, draft, newId(), now()));
+      update((s) => addExpense(s, groupId, draft, entryId, now()));
     } catch (e) {
       if (!(e instanceof AppError)) throw e;
+      submitted.current = false;
       setSaveError(e.message);
       return;
     }

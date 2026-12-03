@@ -1,6 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { GROUP_ID, save, villa14 } from './helpers/settle';
+import { deserialize } from '@hisabna/app-core';
+import { STATE_KEY } from '../src/store';
+import { doubleTap } from './helpers/double-tap';
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -51,4 +54,13 @@ test('Not yet goes back to Balances without recording', async () => {
   await fireEvent.press(screen.getByLabelText('Not yet'));
   expect(screen).toHavePathname(`/groups/${GROUP_ID}/balances`);
   expect(await screen.findByText('You pay Sara')).toBeTruthy();
+});
+
+test('a double tap on Record payment records one payment', async () => {
+  await openFromBalances();
+  await doubleTap(screen.getByLabelText('Record payment of QAR 43.34'));
+  expect(screen).toHavePathname(`/groups/${GROUP_ID}/balances`);
+  expect(await screen.findByLabelText('Omar pays Sara, QAR 53.33')).toBeTruthy();
+  const saved = deserialize((await AsyncStorage.getItem(STATE_KEY)) ?? '');
+  expect(saved.entries.filter((e) => e.kind === 'payment')).toHaveLength(1);
 });

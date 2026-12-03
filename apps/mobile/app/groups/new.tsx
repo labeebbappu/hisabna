@@ -1,7 +1,7 @@
 import { AppError, createGroup, type GroupType } from '@hisabna/app-core';
 import type { CurrencyCode } from '@hisabna/money';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { newId, now, PROFILE_CURRENCIES } from '@/env';
 import { useStore } from '@/store';
@@ -38,16 +38,21 @@ export default function NewGroupScreen() {
   const [groupType, setGroupType] = useState<GroupType>('home');
   const [currency, setCurrency] = useState<CurrencyCode>(state.profile?.defaultCurrency ?? 'QAR');
   const [error, setError] = useState<string | null>(null);
+  // One id per visit and a guard, so a double tap creates one group.
+  const [id] = useState(newId);
+  const submitted = useRef(false);
 
   const tooLong = length(name) > NAME_MAX;
   const canCreate = length(name) > 0 && !tooLong;
 
   function onCreate() {
-    const id = newId();
+    if (submitted.current) return;
+    submitted.current = true;
     try {
       update((s) => createGroup(s, { name, type: groupType, currency }, id, now()));
     } catch (e) {
       if (!(e instanceof AppError)) throw e;
+      submitted.current = false;
       setError(e.message);
       return;
     }
