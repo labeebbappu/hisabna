@@ -57,6 +57,13 @@ describe('setProfile', () => {
 });
 
 describe('createGroup', () => {
+  it('is idempotent on id: a second call with the same id changes nothing', () => {
+    const once = withGroup();
+    const twice = createGroup(once, { name: 'Flat', type: 'home', currency: 'QAR' }, 'g1', 2000);
+    expect(twice).toBe(once);
+    expect(twice.groups).toHaveLength(1);
+  });
+
   it('needs a profile', () => {
     expectAppError(
       () => createGroup(emptyState(), { name: 'Flat', type: 'home', currency: 'QAR' }, 'g1', 1000),

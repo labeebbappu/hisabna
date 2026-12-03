@@ -322,6 +322,15 @@ describe('switchSplitMethod', () => {
 });
 
 describe('addExpense', () => {
+  it('is idempotent on id: a second call with the same id changes nothing', () => {
+    const { s, group } = setup();
+    const draft = draftOf(group, { amountText: '100', description: 'Karahi dinner' });
+    const once = addExpense(s, 'g1', draft, 'e1', 5000);
+    const twice = addExpense(once, 'g1', draft, 'e1', 6000);
+    expect(twice).toBe(once);
+    expect(twice.entries).toHaveLength(1);
+  });
+
   it('throws INVALID_DRAFT for a draft that cannot be saved', () => {
     const { s, group } = setup();
     expectAppError(() => addExpense(s, 'g1', draftOf(group, { amountText: '' }), 'e1', 5000), 'INVALID_DRAFT');

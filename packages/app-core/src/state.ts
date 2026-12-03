@@ -41,6 +41,8 @@ export function createGroup(
   id: string,
   now: number,
 ): AppState {
+  // Idempotent on id: a repeated create (a double tap) changes nothing.
+  if (s.groups.some((g) => g.id === id)) return s;
   if (!s.profile) throw new AppError('NO_PROFILE', 'Set up your profile first.');
   const name = cleanName(input.name, GROUP_NAME_MAX);
   const group: Group = {

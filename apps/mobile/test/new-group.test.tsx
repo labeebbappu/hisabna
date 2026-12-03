@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { setProfile } from '@hisabna/app-core';
 import { ME, saved, seed, withProfile } from './helpers/onboarding';
+import { doubleTap } from './helpers/double-tap';
 
 
 beforeEach(async () => {
@@ -54,4 +55,14 @@ test('the chosen type is stored', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Trip' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Create group' }));
   expect((await saved())?.groups[0]?.type).toBe('trip');
+});
+
+test('a double tap on Create group stores one group', async () => {
+  await seed(withProfile());
+  await renderRouter('./app', { initialUrl: '/groups/new' });
+  await fireEvent.changeText(await screen.findByLabelText('Group name'), 'Villa 14 flatmates');
+  await doubleTap(screen.getByRole('button', { name: 'Create group' }));
+
+  expect(await screen.findByLabelText('Name')).toBeTruthy();
+  expect((await saved())?.groups).toHaveLength(1);
 });

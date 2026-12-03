@@ -1,6 +1,6 @@
 import { addMember, AppError, type AppState, getGroup, type Group, removeMember } from '@hisabna/app-core';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { newId, now } from '@/env';
 import { useStore } from '@/store';
@@ -33,6 +33,8 @@ export default function MembersScreen() {
   const [name, setName] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  // Set from an Add press until the name changes, so a double tap adds the name once.
+  const adding = useRef(false);
   const found = lookup(state, groupId);
   const me = state.profile?.id ?? '';
 
@@ -48,10 +50,13 @@ export default function MembersScreen() {
   }
 
   function onAdd() {
+    if (adding.current) return;
+    adding.current = true;
     try {
       update((s) => addMember(s, groupId, name, newId(), now()));
     } catch (e) {
       if (!(e instanceof AppError)) throw e;
+      adding.current = false;
       setAddError(e.message);
       return;
     }
@@ -83,6 +88,7 @@ export default function MembersScreen() {
               label="Name"
               value={name}
               onChangeText={(t) => {
+                adding.current = false;
                 setName(t);
                 setAddError(null);
               }}
@@ -125,7 +131,7 @@ export default function MembersScreen() {
         })}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Done" onPress={() => router.replace(`/groups/${groupId}`)} />
+        <Button label="Done" onPress={() => router.dismissTo(`/groups/${groupId}`)} />
       </View>
     </Screen>
   );

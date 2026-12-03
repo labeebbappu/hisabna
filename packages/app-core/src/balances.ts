@@ -96,7 +96,7 @@ export function homeSummary(s: AppState): { overall: string[]; active: GroupCard
   return { overall, active, settled };
 }
 
-/** "You" at the start of a sentence, "you" anywhere else. */
+/** A person's name for mid-sentence use: "you" for me, otherwise their name. Never capitalised. */
 export function nameMid(group: Group, id: PersonId, me: PersonId): string {
   return id === me ? 'you' : personName(group, id, me);
 }

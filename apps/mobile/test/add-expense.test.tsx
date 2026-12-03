@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { STATE_KEY } from '../src/store';
 import { GROUP_ID, groupState, pressKeys, saveState } from './helpers/expense';
+import { doubleTap } from './helpers/double-tap';
 
 const NEW = `/groups/${GROUP_ID}/expense/new`;
 
@@ -62,4 +63,17 @@ test('Close returns to the group without saving', async () => {
 test('an unknown group says so', async () => {
   await renderRouter('./app', { initialUrl: '/groups/nope/expense/new' });
   expect(await screen.findByText(/This group no longer exists\./)).toBeTruthy();
+});
+
+test('a double tap on Save stores one expense', async () => {
+  await renderRouter('./app', { initialUrl: NEW });
+  await screen.findByText('Villa 14 flatmates');
+  await pressKeys(['1', '0', '0']);
+  await fireEvent.changeText(screen.getByLabelText('Description'), 'Karahi dinner');
+  await doubleTap(screen.getByRole('button', { name: 'Save expense' }));
+
+  expect(screen).toHavePathname(`/groups/${GROUP_ID}`);
+  expect(await screen.findByText('Karahi dinner')).toBeTruthy();
+  const saved = deserialize((await AsyncStorage.getItem(STATE_KEY)) ?? '');
+  expect(saved.entries).toHaveLength(1);
 });

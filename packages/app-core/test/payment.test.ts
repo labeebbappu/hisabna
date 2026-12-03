@@ -59,6 +59,12 @@ describe('checkPayment', () => {
     }
   });
 
+  it('accepts a trailing dot while typing (I2)', () => {
+    expect(checkPayment(villa(), pay(ME, SARA, '43.'))).toMatchObject({ amount: 4300n, error: null, canRecord: true });
+    expect(checkPayment(villa(), pay(ME, SARA, '0.')).error).toBeNull();
+    expect(checkPayment(villa(), pay(ME, SARA, '٤٣٫٣٤')).amount).toBe(4334n);
+  });
+
   it('explains a bad amount', () => {
     expect(checkPayment(villa(), pay(ME, SARA, '1.234'))).toMatchObject({
       amount: null,
@@ -85,6 +91,13 @@ describe('checkPayment', () => {
 });
 
 describe('recordPayment', () => {
+  it('is idempotent on id: a second call with the same id changes nothing', () => {
+    const once = recordPayment(villa(), pay(ME, SARA, '20.00'), 'pay-1', 10000, '2026-12-03');
+    const twice = recordPayment(once, pay(ME, SARA, '20.00'), 'pay-1', 10001, '2026-12-03');
+    expect(twice).toBe(once);
+    expect(twice.entries.filter((e) => e.id === 'pay-1')).toHaveLength(1);
+  });
+
   it('writes a payment entry with from paid, to owed', () => {
     const s = record(villa(), pay(ME, SARA, '43.34'));
     expect(s.entries.at(-1)).toEqual({

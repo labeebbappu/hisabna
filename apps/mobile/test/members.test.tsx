@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { createGroup } from '@hisabna/app-core';
 import { saved, seed, VILLA, villa, villaGroupOnly, withProfile } from './helpers/onboarding';
+import { doubleTap } from './helpers/double-tap';
 
 
 beforeEach(async () => {
@@ -70,4 +72,35 @@ test('Done opens the group', async () => {
   await open();
   await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
   expect(screen).toHavePathname(`/groups/${VILLA}`);
+});
+
+test('a double tap on Add adds the member once, with no duplicate message', async () => {
+  const field = await open(createGroup(withProfile(), { name: 'Villa 14 flatmates', type: 'home', currency: 'QAR' }, VILLA, 1));
+  await fireEvent.changeText(field, 'Sara');
+  await doubleTap(screen.getByRole('button', { name: 'Add' }));
+
+  expect(await screen.findByText('Sara')).toBeTruthy();
+  expect(screen.queryByText(/There is already a member called/)).toBeNull();
+  expect((await saved())?.groups[0]?.members.map((m) => m.name)).toEqual(['Khalid', 'Sara']);
+});
+
+test('Add works again after a member is added', async () => {
+  const field = await open(createGroup(withProfile(), { name: 'Villa 14 flatmates', type: 'home', currency: 'QAR' }, VILLA, 1));
+  await fireEvent.changeText(field, 'Sara');
+  await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  await fireEvent.changeText(screen.getByLabelText('Name'), 'Omar');
+  await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  expect(await screen.findByText('Omar')).toBeTruthy();
+  expect((await saved())?.groups[0]?.members.map((m) => m.name)).toEqual(['Khalid', 'Sara', 'Omar']);
+});
+
+test('Done from Group returns to that Group screen instead of stacking a second one', async () => {
+  await seed(villaGroupOnly());
+  await renderRouter('./app', { initialUrl: '/' });
+  await act(() => router.push(`/groups/${VILLA}`));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Members' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Done' }));
+  expect(screen).toHavePathname(`/groups/${VILLA}`);
+  await act(() => router.back());
+  expect(screen).toHavePathname('/');
 });
