@@ -47,7 +47,7 @@ Auth: this cycle is guest mode, the first auth deliverable; `profile.id` is the 
 
 | # | Task | Branch | Status |
 |---|---|---|---|
-| 1 | app-core: state, actions, persistence | feat/app-core-state | not started |
+| 1 | app-core: state, actions, persistence | feat/app-core-state | done |
 | 2 | app-core: keypad and expense draft | feat/app-core-draft | not started |
 | 3 | app-core: balances, home summary, payments | feat/app-core-balances | not started |
 | 4 | mobile foundation: Expo, theme, UI kit, store | feat/mobile-foundation | not started |

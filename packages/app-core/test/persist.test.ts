@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { addMember, createGroup, deserialize, emptyState, serialize, setProfile } from '../src/index.js';
+import type { AppState } from '../src/index.js';
+import { expectAppError } from './helpers.js';
+
+function sample(): AppState {
+  let s = setProfile(emptyState(), { id: 'me', name: 'Khalid', defaultCurrency: 'QAR', timeZone: 'Asia/Qatar' });
+  s = createGroup(s, { name: 'Flat', type: 'home', currency: 'QAR' }, 'g1', 1000);
+  s = addMember(s, 'g1', 'Sara', 'p2', 2000);
+  return {
+    ...s,
+    entries: [
+      {
+        id: 'e1',
+        groupId: 'g1',
+        kind: 'expense',
+        description: 'Big',
+        splitMethod: 'exact',
+        total: 9007199254740993n,
+        date: '2026-12-03',
+        createdAt: 3000,
+        shares: [
+          { personId: 'me', paid: 9007199254740993n, owed: 9007199254740992n },
+          { personId: 'p2', paid: 0n, owed: 1n },
+        ],
+      },
+      {
+        id: 'e2',
+        groupId: 'g1',
+        kind: 'payment',
+        from: 'p2',
+        to: 'me',
+        method: 'fawran',
+        total: 1n,
+        date: '2026-12-03',
+        createdAt: 4000,
+        shares: [
+          { personId: 'p2', paid: 1n, owed: 0n },
+          { personId: 'me', paid: 0n, owed: 1n },
+        ],
+      },
+    ],
+  };
+}
+
+describe('persist', () => {
+  it('round-trips a state with large bigints exactly', () => {
+    const s = sample();
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+
+  it('round-trips the empty state', () => {
+    expect(deserialize(serialize(emptyState()))).toEqual(emptyState());
+  });
+
+  it('stores bigints as decimal strings', () => {
+    expect(serialize(sample())).toContain('"total":"9007199254740993"');
+  });
+
+  it('rejects a wrong version', () => {
+    expectAppError(() => deserialize('{"version":2}'), 'BAD_STATE');
+  });
+
+  it('rejects text that is not JSON', () => {
+    expectAppError(() => deserialize('not json'), 'BAD_STATE');
+  });
+
+  it('rejects a wrong shape', () => {
+    expectAppError(() => deserialize('{"version":1,"profile":null,"groups":{},"entries":[]}'), 'BAD_STATE');
+    const bad = serialize(sample()).replace('"total":"9007199254740993"', '"total":"12.5"');
+    expectAppError(() => deserialize(bad), 'BAD_STATE');
+    const badKind = serialize(sample()).replace('"kind":"payment"', '"kind":"refund"');
+    expectAppError(() => deserialize(badKind), 'BAD_STATE');
+  });
+});
