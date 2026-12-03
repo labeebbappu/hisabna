@@ -2,7 +2,7 @@
 
 ![Review conflicting edits](39-Conflict.png)
 
-**Screen ID:** Not a handbook screen (from the design spec, §7 rule 5). **Flow:** Edit an expense (sync conflict).
+**Screen ID:** Not a handbook screen (from the design spec, §7 rule 4). **Flow:** Edit an expense (sync conflict).
 
 ## Purpose
 Shown when the user's edit to a money field was rejected because someone else saved a newer version first. The user compares both versions and chooses which to keep.
