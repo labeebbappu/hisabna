@@ -14,3 +14,7 @@ export type { AppErrorCode } from './errors.js';
 export { formatMoney, personName } from './copy.js';
 export { addMember, createGroup, emptyState, getGroup, removeMember, setProfile } from './state.js';
 export { deserialize, serialize } from './persist.js';
+export { applyKey } from './keypad.js';
+export type { Key } from './keypad.js';
+export { addExpense, checkDraft, newDraft, switchSplitMethod } from './draft.js';
+export type { DraftCheck, ExpenseDraft, PaidBy, SplitInput } from './draft.js';
