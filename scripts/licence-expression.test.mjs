@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isAllowed, isAllowedIn } from "./licence-expression.mjs";
+import { isAllowed, isAllowedIn, packageName } from "./licence-expression.mjs";
 
 test("single allowed", () => assert.equal(isAllowed("MIT"), true));
 test("single disallowed", () => assert.equal(isAllowed("GPL-3.0-only"), false));
@@ -15,6 +15,30 @@ test("AND needs all allowed", () => {
 test("unknown or empty fails", () => {
   assert.equal(isAllowed("Unknown"), false);
   assert.equal(isAllowed(""), false);
+});
+
+test("Unlicense, CC-BY-4.0 and MIT-0 are allowed everywhere", () => {
+  for (const id of ["Unlicense", "CC-BY-4.0", "MIT-0"]) {
+    assert.equal(isAllowed(id), true);
+    assert.equal(isAllowedIn("prod", id), true);
+    assert.equal(isAllowedIn("dev", id), true);
+  }
+  assert.equal(isAllowed("CC-BY-SA-4.0"), false);
+  assert.equal(isAllowed("CC-BY-NC-4.0"), false);
+});
+
+test("MPL-2.0 in prod only for the listed build tools", () => {
+  assert.equal(isAllowedIn("prod", "MPL-2.0", "lightningcss"), true);
+  assert.equal(isAllowedIn("prod", "MPL-2.0", "lightningcss-darwin-arm64"), true);
+  assert.equal(isAllowedIn("prod", "MPL-2.0", "lightningcss-linux-x64-gnu"), true);
+  assert.equal(isAllowedIn("prod", "MPL-2.0", "some-runtime-lib"), false);
+  assert.equal(isAllowedIn("prod", "MPL-2.0", "lightningcssx"), false);
+  assert.equal(isAllowedIn("prod", "GPL-3.0-only", "lightningcss"), false);
+});
+
+test("packageName strips the version", () => {
+  assert.equal(packageName("lightningcss@1.33.0"), "lightningcss");
+  assert.equal(packageName("@scope/pkg@2.0.0"), "@scope/pkg");
 });
 
 test("dev/prod split", () => {

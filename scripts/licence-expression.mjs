@@ -1,6 +1,7 @@
 export const ALLOWED = new Set([
   "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC",
   "0BSD", "BlueOak-1.0.0", "CC0-1.0", "Python-2.0",
+  "Unlicense", "CC-BY-4.0", "MIT-0",
 ]);
 
 /**
@@ -59,8 +60,29 @@ export function isAllowed(expression, allowed = ALLOWED) {
 /** Extra licences accepted only for dev-only dependencies. */
 export const DEV_ONLY_EXTRA = new Set(["MPL-2.0"]);
 
-/** scope is "prod" or "dev"; dev-only packages may additionally use MPL-2.0. */
-export function isAllowedIn(scope, expression) {
-  const allowed = scope === "dev" ? new Set([...ALLOWED, ...DEV_ONLY_EXTRA]) : ALLOWED;
+/**
+ * Build tools that reach the prod scan through `expo` (Metro's CSS support) and are
+ * MPL-2.0. They run at build time and are not shipped in the app bundle, so MPL-2.0
+ * is accepted for these names only. Exact names, or the prefix followed by "-".
+ */
+export const PROD_MPL_BUILD_TOOLS = ["lightningcss"];
+
+/** "name@version" or "@scope/name@version" -> name */
+export function packageName(id) {
+  const at = id.lastIndexOf("@");
+  return at > 0 ? id.slice(0, at) : id;
+}
+
+function isProdMplBuildTool(name) {
+  return typeof name === "string" && PROD_MPL_BUILD_TOOLS.some((t) => name === t || name.startsWith(`${t}-`));
+}
+
+/**
+ * scope is "prod" or "dev"; dev-only packages may additionally use MPL-2.0, and so may
+ * the prod build tools listed in PROD_MPL_BUILD_TOOLS (pass the package name).
+ */
+export function isAllowedIn(scope, expression, name) {
+  const extra = scope === "dev" || isProdMplBuildTool(name);
+  const allowed = extra ? new Set([...ALLOWED, ...DEV_ONLY_EXTRA]) : ALLOWED;
   return isAllowed(expression, allowed);
 }
