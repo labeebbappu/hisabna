@@ -1,4 +1,4 @@
-import { type CurrencyCode, formatMinor, MoneyError, parseAmount } from '@hisabna/money';
+import { type CurrencyCode, formatMinor } from '@hisabna/money';
 import {
   type Allocation,
   type EntryShare,
@@ -11,6 +11,7 @@ import {
   splitExact,
   validateEntry,
 } from '@hisabna/ledger';
+import { parseAmountField } from './amount.js';
 import { formatMoney, personName } from './copy.js';
 import { AppError } from './errors.js';
 import { getGroup } from './state.js';
@@ -47,22 +48,6 @@ function membersInOrder(group: Group): Member[] {
   return [...group.members].sort((a, b) => a.joinedAt - b.joinedAt);
 }
 
-type Parsed = { ok: true; minor: bigint } | { ok: false; code: MoneyError['code'] | 'INVALID_AMOUNT' };
-
-/** Parse field or keypad text. Empty, a trailing dot ("12.") and all zeros are allowed; zero is 0n. */
-function parseField(text: string, currency: CurrencyCode): Parsed {
-  const trimmed = text.trim();
-  const cleaned = trimmed.endsWith('.') ? trimmed.slice(0, -1) : trimmed;
-  if (cleaned === '') return { ok: true, minor: 0n };
-  try {
-    return { ok: true, minor: parseAmount(cleaned, currency) };
-  } catch (e) {
-    if (!(e instanceof MoneyError)) throw e;
-    if (e.code === 'AMOUNT_NOT_POSITIVE') return { ok: true, minor: 0n };
-    return { ok: false, code: e.code };
-  }
-}
-
 /** "QAR 70.00 of QAR 100.00 — QAR 30.00 left" (or "… over"). */
 function footerOf(sum: bigint, total: bigint, currency: CurrencyCode): string {
   const diff = total - sum;
@@ -79,7 +64,7 @@ function parseAmounts(
   const out: { personId: PersonId; minor: bigint }[] = [];
   for (const m of members) {
     if (!Object.hasOwn(amounts, m.id)) continue;
-    const p = parseField(amounts[m.id] ?? '', currency);
+    const p = parseAmountField(amounts[m.id] ?? '', currency);
     if (!p.ok) return null;
     out.push({ personId: m.id, minor: p.minor });
   }
@@ -194,7 +179,7 @@ export function checkDraft(draft: ExpenseDraft, group: Group, me: PersonId): Dra
 
   let total: bigint | null = null;
   let amountError: string | null = null;
-  const amount = parseField(draft.amountText, currency);
+  const amount = parseAmountField(draft.amountText, currency);
   if (!amount.ok) amountError = amount.code === 'AMOUNT_TOO_LARGE' ? 'That amount is too large.' : 'Check the amount.';
   else if (amount.minor > 0n) total = amount.minor;
 
@@ -230,8 +215,10 @@ export function checkDraft(draft: ExpenseDraft, group: Group, me: PersonId): Dra
   };
 }
 
-/** Save a draft as an expense. Throws INVALID_DRAFT, with the first problem as its message, unless it can be saved. */
+/** Save a draft as an expense; a second call with the same id is a no-op. Throws INVALID_DRAFT, with the first problem as its message, unless it can be saved. */
 export function addExpense(s: AppState, groupId: string, draft: ExpenseDraft, id: string, now: number): AppState {
+  // Idempotent on id: a repeated save (a double tap) changes nothing.
+  if (s.entries.some((e) => e.id === id)) return s;
   if (!s.profile) throw new AppError('NO_PROFILE', 'Set up your profile first.');
   const group = getGroup(s, groupId);
   const check = checkDraft(draft, group, s.profile.id);

@@ -1,6 +1,6 @@
 import type { PersonId } from '@hisabna/ledger';
-import { MoneyError, parseAmount } from '@hisabna/money';
 import type { CurrencyCode } from '@hisabna/money';
+import { parseAmountField } from './amount.js';
 import { groupTransfers, nameMid } from './balances.js';
 import { formatMoney, personName } from './copy.js';
 import { AppError } from './errors.js';
@@ -16,18 +16,11 @@ export type PaymentCheck = {
   canRecord: boolean;
 };
 
-const ZERO = /^\s*(0+(\.0*)?)?\s*$/;
-
-/** Parse the amount field. Empty or all-zero is "nothing entered yet": no amount, no error. */
+/** Parse the amount field. Empty, a trailing dot or all zeros is "nothing entered yet": no amount, no error. */
 function readAmount(text: string, code: CurrencyCode): { amount: bigint | null; error: string | null } {
-  if (ZERO.test(text)) return { amount: null, error: null };
-  try {
-    return { amount: parseAmount(text, code), error: null };
-  } catch (e) {
-    if (e instanceof MoneyError && e.code === 'AMOUNT_TOO_LARGE') return { amount: null, error: 'That amount is too large.' };
-    if (e instanceof MoneyError) return { amount: null, error: 'Check the amount.' };
-    throw e;
-  }
+  const p = parseAmountField(text, code);
+  if (!p.ok) return { amount: null, error: p.code === 'AMOUNT_TOO_LARGE' ? 'That amount is too large.' : 'Check the amount.' };
+  return { amount: p.minor > 0n ? p.minor : null, error: null };
 }
 
 /** Validate a payment form; `owed` is what `from` owes `to` in the group's simplified debts. */
@@ -55,8 +48,10 @@ export function checkPayment(s: AppState, input: PaymentInput): PaymentCheck {
   return { amount, owed, error, overpayWarning, canRecord: error === null && amount !== null };
 }
 
-/** Write a Payment entry: `from` paid the amount, `to` owes it. Throws INVALID_PAYMENT unless it can be recorded. */
+/** Write a Payment entry: `from` paid the amount, `to` owes it; a second call with the same id is a no-op. Throws INVALID_PAYMENT unless it can be recorded. */
 export function recordPayment(s: AppState, input: PaymentInput, id: string, now: number, today: string): AppState {
+  // Idempotent on id: a repeated record (a double tap) changes nothing.
+  if (s.entries.some((e) => e.id === id)) return s;
   const check = checkPayment(s, input);
   if (!check.canRecord || check.amount === null) {
     throw new AppError('INVALID_PAYMENT', check.error ?? 'Enter an amount.');
