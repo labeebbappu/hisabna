@@ -18,6 +18,10 @@ Branch: work now flows through task branches into `dev` (see docs/WORKFLOW.md); 
 | F | Final whole-branch review | done, reviewed | branch fix/final-review-fixes |
 | D | Design: tokens package, screen mockups and design docs | done, reviewed | PR #5 (branch feat/design-tokens); details in docs/design/TRACKING.md |
 
+Docs:
+- `docs/data-model.md`: MVP ER diagram approved 2026-12-03, input to the DB schema task. Follow-ups in its §7: log retention vs Qatar Law 13 of 2016, partition log tables before launch.
+- Decided 2026-12-03: strict atomicity (one `SERIALIZABLE` transaction per operation) and a log for every transaction (`OperationLog` + trigger-written `RowChange`). Spec §7 rules 6, 8, 9; data model §4.
+
 Open items:
 - product spec rev 18 PDF; OTP provider; hosting region.
 - commit 4eb8b1e (chore: add build tracking... on dev) lacks Signed-off-by: recorded exception; add a DCO check in CI (WORKFLOW.md follow-up).

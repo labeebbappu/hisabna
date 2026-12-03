@@ -124,8 +124,10 @@ These tighten wording that was wrong or incomplete in the handbook:
 3. Amount, `paid_by`, `split_method`, `split_input` and shares merge as **one unit** and are revalidated after every merge.
 4. Conflicting edits to money fields (builder's call, changed after review): the server rejects a stale write to any money field and the user reviews both versions; the rejection is logged. Non-money fields merge automatically, logged, other author notified (T39). Reason: last-write-wins lets a stale offline edit silently overwrite a newer one, the main threat to zero balance-mismatch bugs.
 5. Placeholder claims need **Owner approval** (decided, see §9), plus an Owner "release identity" action.
-6. Activity log is append-only; merging repeat edits within 60 s happens in a buffer before the write.
+6. Activity log is append-only. Every change is written to it in the same transaction as the change; merging repeat edits within 60 s happens when the feed is read and when notifications are batched, never before the write (changed 2026-12-03: a pre-write buffer could lose log rows on a crash).
 7. Invariant 4 is checked in **every** currency, and entry restore re-checks it.
+8. **Strict atomicity** (developer's decision, 2026-12-03). Every mutating operation is exactly one PostgreSQL transaction at `SERIALIZABLE` isolation: all its rows, its log rows, its idempotency record and its queued jobs commit together or not at all. Details in `docs/data-model.md` §4.
+9. **A log row for every transaction** (developer's decision, 2026-12-03). Every write transaction records one `OperationLog` row, and database triggers record a `RowChange` (before/after) for every changed row; a write without an operation fails. Rejected operations are logged too. Details in `docs/data-model.md` §4.
 
 ## 8. Build order
 
