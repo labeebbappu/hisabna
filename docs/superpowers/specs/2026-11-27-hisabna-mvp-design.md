@@ -91,7 +91,7 @@ hisabna/
 - **Job queue:** Postgres-backed (e.g. pg-boss), so there is no extra infrastructure to host.
 - **Pluggable providers behind interfaces:** `OtpProvider` (SMS/WhatsApp), `PushProvider` (APNs/FCM), `ObjectStore`. The core never names a vendor.
 - **Mobile builds:** Expo framework is used; Expo's paid build service (EAS) is optional, local builds must work.
-- **Sign-in:** phone OTP, Google, Apple via standard OIDC, plus guest identities (device or browser).
+- **Sign-in (changed by the developer, 2026-12-03):** guest mode first (device guests in the app, browser guests on web join), then email + password with an emailed verification code (sign-up verify, forgot password). Phone OTP, Google and Apple are not the MVP path; they can be added later as more `AuthIdentity` providers. This overrides the handbook's passwordless phone OTP (S-ONB-02); the sign-in screens 02, 03, 23, 24, 49 and 82 still show phone OTP and are updated when account auth is built. Data model: `docs/data-model.md` §2.
 
 ## 6. Data model (corrections to the handbook drawing)
 
@@ -133,7 +133,7 @@ These tighten wording that was wrong or incomplete in the handbook:
 
 1. `money` + `ledger` packages with property-based tests for invariants 1–3, 6, 7 (T09–T17, T28, T29). No decisions needed, start here.
 2. DB schema + migrations + Entry API (idempotent create, versioning, roles, soft delete/restore).
-3. Auth (OTP, Google, Apple, guest), groups, placeholders.
+3. Auth (guest mode first, then email + password + emailed code), groups, placeholders.
 4. Mobile shell with i18n/RTL; group and expense screens.
 5. Balances and settle-up (record, confirm, dispute).
 6. Web guest join and session.
@@ -153,8 +153,8 @@ These tighten wording that was wrong or incomplete in the handbook:
 
 **Still open:**
 - **Product spec (rev 18) or handbook PDF not available.** Test IDs (T01-T50) and flows (PF-01..28) are known only from HANDOFF.md. Acceptance tests and screen behaviour cannot be written until it is supplied. Steps 1 and 2 of the build order do not depend on it.
-- **OTP provider and hosting region** are not chosen. Both block step 3 (auth) and step 8 (hardening), not step 1.
-- **Funding model** for SMS cost is undecided; it affects how strict OTP send limits must be.
+- **Email sending provider and hosting region** are not chosen. The email provider blocks account sign-up in step 3 (guest mode does not need it); the region blocks step 8 (hardening). An SMS/OTP provider is no longer needed for the MVP.
+- **Funding model** is undecided; with email codes instead of SMS it no longer drives send-limit strictness as much, but code sends are still rate-limited.
 
 **Builder's call:** ORM/query layer, test framework, state management in the apps, CI provider, exact job-queue library.
 
