@@ -9,7 +9,7 @@ beforeEach(async () => {
 
 test('without a profile the app opens Profile', async () => {
   await renderRouter('./app', { initialUrl: '/' });
-  expect(await screen.findByText('Profile')).toBeTruthy();
+  expect(await screen.findByText('What should we call you?')).toBeTruthy();
   expect(screen).toHavePathname('/profile');
 });
 
@@ -17,7 +17,7 @@ test('with a profile the app opens Home', async () => {
   const state = setProfile(emptyState(), { id: 'me', name: 'Labeeb', defaultCurrency: 'QAR', timeZone: 'Asia/Qatar' });
   await AsyncStorage.setItem(STATE_KEY, serialize(state));
   await renderRouter('./app', { initialUrl: '/' });
-  expect(await screen.findByText('Home')).toBeTruthy();
+  expect(await screen.findByText('Your groups')).toBeTruthy();
   expect(screen).toHavePathname('/');
 });
 
@@ -31,6 +31,6 @@ test('shows an error banner when saved data cannot be loaded', async () => {
 
 test('no banner when storage works', async () => {
   await renderRouter('./app', { initialUrl: '/' });
-  expect(await screen.findByText('Profile')).toBeTruthy();
+  expect(await screen.findByText('What should we call you?')).toBeTruthy();
   expect(screen.queryByText(/can't be saved/)).toBeNull();
 });
