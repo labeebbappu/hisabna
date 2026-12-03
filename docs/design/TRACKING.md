@@ -35,7 +35,6 @@ The design spec overrides the handbook on these. The mockups follow the spec. Ta
 
 ## Known gaps
 
-- Remove member mockup says "Sara receives QAR 53.33"; a write-off lowers Sara's balance by that amount. Fix the copy.
 - Several screens have rules with no handbook or spec source; each is listed under Open points in its `docs/screens` file.
 
 - Split "Adjustment" blocked state (negative share) is not drawn.

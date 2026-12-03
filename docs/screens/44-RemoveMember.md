@@ -16,7 +16,7 @@ The Owner removes a member who still owes money. Instead of being blocked, the O
 - **Member card**: avatar O, "Omar", role "Editor", QAR 53.33 with "↑ Owes".
 - **Blocking notice**: "Omar still owes QAR 53.33. Settle up first, or write off the debt as the owner."
 - **Section**: "Write off the debt".
-- **Write-off card**: "This adds a normal entry to the log: Omar's debt of QAR 53.33 written off by You."; "The people Omar owed (Sara) are credited, so the group still adds up to zero."; "Sara receives" QAR 53.33.
+- **Write-off card**: "This adds a normal entry to the log: Omar's debt of QAR 53.33 written off by You."; "Sara, who Omar owed, takes the loss. The group still adds up to zero."; "Sara is owed less by" QAR 53.33 (her balance goes from +96.67 to +43.34).
 - **Caption**: "Written-off debts show in the log and can't be erased."
 - **Write off and remove Omar**: primary button.
 - **Cancel**: ghost button.
@@ -31,7 +31,6 @@ The Owner removes a member who still owes money. Instead of being blocked, the O
 - Worked numbers: Omar −53.33, Sara +96.67, You −43.34 (sum 0). After the write-off: Omar 0.00, Sara +43.34, You −43.34 (sum 0). Correct.
 
 ## Open points
-- "Sara receives QAR 53.33" and "are credited" read as if Sara gains money. In fact Sara's balance falls by QAR 53.33 (from +96.67 to +43.34): she absorbs the loss. Reword, e.g. "Sara is owed QAR 53.33 less".
 - The spec does not say how a write-off is split between creditors. The mockup uses the simplified debt (Omar pays Sara). Pairwise, Omar owes Sara 50.00 and You 3.33.
 - Removing a member with money owed to them (positive net) is not drawn.
 - Names are placeholder data.

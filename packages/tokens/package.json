@@ -10,12 +10,15 @@
   },
   "scripts": {
     "build": "node --experimental-strip-types scripts/build-css.ts",
+    "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@hisabna/config-eslint": "workspace:*",
     "@hisabna/config-ts": "workspace:*",
     "@types/node": "catalog:",
+    "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

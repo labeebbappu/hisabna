@@ -269,12 +269,18 @@ importers:
 
   packages/tokens:
     devDependencies:
+      '@hisabna/config-eslint':
+        specifier: workspace:*
+        version: link:../config-eslint
       '@hisabna/config-ts':
         specifier: workspace:*
         version: link:../config-ts
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.7
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
