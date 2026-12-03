@@ -1,8 +1,8 @@
+import type { Key } from '@hisabna/app-core';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, space, TAP_MIN, type } from '../theme';
 
-// TODO(controller): replace with `import type { Key } from '@hisabna/app-core'` once Task 2 lands.
-export type Key = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | 'back';
+export type { Key };
 
 const ROWS: readonly (readonly Key[])[] = [
   ['1', '2', '3'],
