@@ -2,7 +2,7 @@ import { emptyState, setProfile, type AppState } from '@hisabna/app-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { STATE_KEY, StoreProvider, UNREADABLE_KEY, useStore } from '../src/store';
+import { STATE_KEY, type Storage, StoreProvider, UNREADABLE_KEY, useStore } from '../src/store';
 
 type Store = ReturnType<typeof useStore>;
 
@@ -87,9 +87,69 @@ test('if the unreadable copy cannot be kept aside, nothing is saved over it', as
     </StoreProvider>,
   );
   await waitFor(() => expect(seen.current?.ready).toBe(true));
+  expect(seen.current?.persistence).toBe('blocked');
   await act(async () => {
     seen.current?.update((s) => setProfile(s, profile));
   });
   expect(seen.current?.state.profile?.name).toBe('Labeeb');
   expect(data.get(STATE_KEY)).toBe('{bad');
+});
+
+function memoryStorage(seed: [string, string][] = []) {
+  const data = new Map<string, string>(seed);
+  return {
+    data,
+    getItem: jest.fn(async (k: string) => data.get(k) ?? null),
+    setItem: jest.fn(async (k: string, v: string) => {
+      data.set(k, v);
+    }),
+  };
+}
+
+async function mountWith(storage: Storage) {
+  const seen: { current: Store | null } = { current: null };
+  function Probe() {
+    seen.current = useStore();
+    return null;
+  }
+  await render(
+    <StoreProvider storage={storage}>
+      <Probe />
+    </StoreProvider>,
+  );
+  await waitFor(() => expect(seen.current?.ready).toBe(true));
+  return seen;
+}
+
+test('persistence starts ok after a normal load', async () => {
+  const seen = await mountWith(memoryStorage());
+  expect(seen.current?.persistence).toBe('ok');
+});
+
+test('persistence is blocked when getItem rejects, and nothing is saved', async () => {
+  const storage = memoryStorage();
+  storage.getItem.mockRejectedValueOnce(new Error('io'));
+  const seen = await mountWith(storage);
+  expect(seen.current?.persistence).toBe('blocked');
+  await act(async () => {
+    seen.current?.update((s) => setProfile(s, profile));
+  });
+  expect(seen.current?.state.profile?.name).toBe('Labeeb');
+  expect(storage.setItem).not.toHaveBeenCalled();
+  expect(seen.current?.persistence).toBe('blocked');
+});
+
+test('persistence is failed when setItem rejects, and back to ok after a later save works', async () => {
+  const storage = memoryStorage();
+  storage.setItem.mockRejectedValueOnce(new Error('disk full'));
+  const seen = await mountWith(storage);
+  await act(async () => {
+    seen.current?.update((s) => setProfile(s, profile));
+  });
+  await waitFor(() => expect(seen.current?.persistence).toBe('failed'));
+  await act(async () => {
+    seen.current?.update((s) => setProfile(s, { ...profile, name: 'Labeeb B' }));
+  });
+  await waitFor(() => expect(seen.current?.persistence).toBe('ok'));
+  expect(storage.data.get(STATE_KEY)).toContain('Labeeb B');
 });

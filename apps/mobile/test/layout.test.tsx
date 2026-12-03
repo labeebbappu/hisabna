@@ -1,7 +1,7 @@
 import { emptyState, serialize, setProfile } from '@hisabna/app-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import { STATE_KEY } from '../src/store';
+import { PERSISTENCE_ERROR, STATE_KEY } from '../src/store';
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -19,4 +19,18 @@ test('with a profile the app opens Home', async () => {
   await renderRouter('./app', { initialUrl: '/' });
   expect(await screen.findByText('Home')).toBeTruthy();
   expect(screen).toHavePathname('/');
+});
+
+test('shows an error banner when saved data cannot be loaded', async () => {
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('io'));
+  await renderRouter('./app', { initialUrl: '/' });
+  expect(await screen.findByText(new RegExp(PERSISTENCE_ERROR.replace(/[.?*+^$()[\]{}|\\]/g, '\\$&')))).toBeTruthy();
+  jest.restoreAllMocks();
+});
+
+test('no banner when storage works', async () => {
+  await renderRouter('./app', { initialUrl: '/' });
+  expect(await screen.findByText('Profile')).toBeTruthy();
+  expect(screen.queryByText(/can't be saved/)).toBeNull();
 });
