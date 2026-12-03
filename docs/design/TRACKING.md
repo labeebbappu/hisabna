@@ -16,7 +16,8 @@ Mockups live in a private design canvas (not linked here). The design system is 
 | 6 | Fix round 1: wrong items | done | S-SET-01 picker added, rounding, exact wording, "recorded" not "paid", Delete moved, invite token. |
 | 7 | Fix round 2: incomplete screens | done | Home, Add expense (+ more details), Expense detail, Activity, Account, Invite. |
 | 8 | Fix round 3: blocked and error states | done | Exit-test states (T12-T14, T18, T31, T33) plus cheap handbook states. |
-| 9 | Render check of every screen | not started | Nobody has looked at the rendered canvas yet. Check overflow and clipping. |
+| 9 | Render check of every screen | in progress | All 85 exported to PNG in `docs/screens`; spot-checked, a full visual pass is still to do. |
+| 12 | Screen export with companion docs | done | `docs/screens`: 85 PNGs, one `.md` per screen, README index. |
 | 10 | Re-run handbook check on changed screens | not started | Use `screens.md` as the checklist. |
 | 11 | Pull request into `dev` | not started | See `docs/WORKFLOW.md`. Branch was cut from `main`, so rebase on `origin/dev` first. |
 
@@ -33,6 +34,9 @@ The design spec overrides the handbook on these. The mockups follow the spec. Ta
 | Guests recording payments | Not allowed (spec) or open (handbook) |
 
 ## Known gaps
+
+- Remove member mockup says "Sara receives QAR 53.33"; a write-off lowers Sara's balance by that amount. Fix the copy.
+- Several screens have rules with no handbook or spec source; each is listed under Open points in its `docs/screens` file.
 
 - Split "Adjustment" blocked state (negative share) is not drawn.
 - Linked cross-group payments (T34) belong to Friends, which is not in the MVP.
