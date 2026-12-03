@@ -2,9 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { saved } from './helpers/onboarding';
 
-// jest-expo's expo-crypto mock returns undefined; give each call a real id.
-let mockIds = 0;
-jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${++mockIds}` }));
 
 beforeEach(async () => {
   await AsyncStorage.clear();

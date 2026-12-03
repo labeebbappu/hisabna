@@ -3,9 +3,6 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { setProfile } from '@hisabna/app-core';
 import { ME, saved, seed, withProfile } from './helpers/onboarding';
 
-// jest-expo's expo-crypto mock returns undefined; give each call a real id.
-let mockIds = 0;
-jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${++mockIds}` }));
 
 beforeEach(async () => {
   await AsyncStorage.clear();
