@@ -51,8 +51,8 @@ Auth: this cycle is guest mode, the first auth deliverable; `profile.id` is the 
 | 2 | app-core: keypad and expense draft | feat/app-core-draft | done |
 | 3 | app-core: balances, home summary, payments | feat/app-core-balances | done |
 | 4 | mobile foundation: Expo, theme, UI kit, store | feat/mobile-foundation | done |
-| 5 | Profile and Home | feat/mobile-onboarding | not started |
-| 6 | New group and Add members | feat/mobile-onboarding | not started |
-| 7 | Add expense, Paid by, Split | feat/mobile-add-expense | not started |
-| 8 | Group, Balances, Record a payment | feat/mobile-settle | not started |
+| 5 | Profile and Home | feat/mobile-onboarding | done |
+| 6 | New group and Add members | feat/mobile-onboarding | done |
+| 7 | Add expense, Paid by, Split | feat/mobile-add-expense | done |
+| 8 | Group, Balances, Record a payment | feat/mobile-settle | done |
 | 9 | Full-cycle test and device run | test/mobile-cycle | not started |
