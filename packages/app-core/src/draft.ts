@@ -1,4 +1,4 @@
-import { type CurrencyCode, MoneyError, parseAmount } from '@hisabna/money';
+import { type CurrencyCode, formatMinor, MoneyError, parseAmount } from '@hisabna/money';
 import {
   type Allocation,
   type EntryShare,
@@ -6,6 +6,7 @@ import {
   type Payment,
   type PersonId,
   buildEntryShares,
+  largestPayerIn,
   splitEqual,
   splitExact,
   validateEntry,
@@ -27,7 +28,14 @@ export type DraftCheck = {
   amountError: string | null;
   descriptionError: string | null;
   payers: { error: string | null; footer: string | null };
-  split: { error: string | null; footer: string | null; preview: Allocation[] | null; label: string };
+  split: {
+    error: string | null;
+    footer: string | null;
+    preview: Allocation[] | null;
+    label: string;
+    /** Equal only: who gets the leftover units when the total doesn't divide evenly. Null otherwise. */
+    roundingNote: string | null;
+  };
   involvementError: string | null;
   /** Set only when `canSave`. */
   shares: EntryShare[] | null;
@@ -104,6 +112,19 @@ function checkPayers(
   return { payments, error, footer: footerOf(sum, total, currency) };
 }
 
+/** Equal split: say where the leftover goes, by the same rule as `splitEqual`. */
+function roundingNoteOf(total: bigint, included: PersonId[], payments: Payment[], currency: CurrencyCode): string | null {
+  const n = BigInt(included.length);
+  const leftover = total % n;
+  if (leftover === 0n) return null;
+  const head = `${formatMinor(total, currency)} doesn't divide evenly by ${included.length}. The extra ${formatMinor(leftover, currency)}`;
+  if (largestPayerIn(included, payments) === null) {
+    return `${head} goes to the first people in the group, ${formatMinor(1n, currency)} each.`;
+  }
+  const payers = payments.filter((p) => p.paid > 0n).length;
+  return `${head} goes to the person who paid${payers > 1 ? ' the most' : ''}.`;
+}
+
 function checkSplit(
   split: SplitInput,
   members: Member[],
@@ -115,20 +136,27 @@ function checkSplit(
     const chosen = new Set(split.included);
     const included = members.filter((m) => chosen.has(m.id)).map((m) => m.id);
     const label = `Split equally · ${included.length} ${included.length === 1 ? 'person' : 'people'}`;
-    if (included.length === 0) return { error: 'Choose at least one person.', footer: null, preview: null, label };
-    const preview = total === null ? null : splitEqual(total, included, payments);
-    return { error: null, footer: null, preview, label };
+    if (included.length === 0) {
+      return { error: 'Choose at least one person.', footer: null, preview: null, label, roundingNote: null };
+    }
+    if (total === null) return { error: null, footer: null, preview: null, label, roundingNote: null };
+    const preview = splitEqual(total, included, payments);
+    return { error: null, footer: null, preview, label, roundingNote: roundingNoteOf(total, included, payments, currency) };
   }
   const label = 'Split unequally';
   const parsed = parseAmounts(members, split.amounts, currency);
-  if (parsed === null) return { error: CHECK_AMOUNTS, footer: null, preview: null, label };
-  if (total === null) return { error: null, footer: null, preview: null, label };
+  if (parsed === null) return { error: CHECK_AMOUNTS, footer: null, preview: null, label, roundingNote: null };
+  if (total === null) return { error: null, footer: null, preview: null, label, roundingNote: null };
   const sum = sumOf(parsed);
   const footer = footerOf(sum, total, currency);
-  if (sum < total) return { error: `${formatMoney(total - sum, currency)} left to assign.`, footer, preview: null, label };
-  if (sum > total) return { error: `${formatMoney(sum - total, currency)} too much.`, footer, preview: null, label };
+  if (sum < total) {
+    return { error: `${formatMoney(total - sum, currency)} left to assign.`, footer, preview: null, label, roundingNote: null };
+  }
+  if (sum > total) {
+    return { error: `${formatMoney(sum - total, currency)} too much.`, footer, preview: null, label, roundingNote: null };
+  }
   const preview = splitExact(total, parsed.map((x) => ({ personId: x.personId, owed: x.minor })));
-  return { error: null, footer, preview, label };
+  return { error: null, footer, preview, label, roundingNote: null };
 }
 
 function checkDescription(raw: string): string | null {

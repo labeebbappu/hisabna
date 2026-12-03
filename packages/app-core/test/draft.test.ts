@@ -347,3 +347,72 @@ describe('addExpense', () => {
     expect(s.entries).toHaveLength(0);
   });
 });
+
+describe('checkDraft split.roundingNote', () => {
+  it('names the payer when the only payer is in the split', () => {
+    const { group } = setup();
+    const c = checkDraft(draftOf(group, { amountText: '100' }), group, 'me');
+    expect(c.split.roundingNote).toBe("100.00 doesn't divide evenly by 3. The extra 0.01 goes to the person who paid.");
+  });
+
+  it('gives it to the first people when no payer is in the split', () => {
+    const { group } = setup();
+    const c = checkDraft(
+      draftOf(group, {
+        amountText: '100.01',
+        paidBy: { mode: 'one', personId: 'sara' },
+        split: { method: 'equal', included: ['me', 'omar'] },
+      }),
+      group,
+      'me',
+    );
+    expect(c.split.roundingNote).toBe(
+      "100.01 doesn't divide evenly by 2. The extra 0.01 goes to the first people in the group, 0.01 each.",
+    );
+  });
+
+  it('says the largest payer with several payers', () => {
+    const { group } = setup();
+    const c = checkDraft(
+      draftOf(group, { amountText: '100', paidBy: { mode: 'multiple', amounts: { me: '60', sara: '40' } } }),
+      group,
+      'me',
+    );
+    expect(c.split.roundingNote).toBe(
+      "100.00 doesn't divide evenly by 3. The extra 0.01 goes to the person who paid the most.",
+    );
+  });
+
+  it('uses the currency minor unit (KWD)', () => {
+    const { group } = setup('KWD');
+    const c = checkDraft(
+      draftOf(group, {
+        amountText: '1.001',
+        paidBy: { mode: 'one', personId: 'sara' },
+        split: { method: 'equal', included: ['me', 'omar'] },
+      }),
+      group,
+      'me',
+    );
+    expect(c.split.roundingNote).toBe(
+      "1.001 doesn't divide evenly by 2. The extra 0.001 goes to the first people in the group, 0.001 each.",
+    );
+  });
+
+  it('is null for an even split, no total, nobody included, or Exact', () => {
+    const { group } = setup();
+    expect(checkDraft(draftOf(group, { amountText: '90' }), group, 'me').split.roundingNote).toBeNull();
+    expect(checkDraft(draftOf(group, { amountText: '' }), group, 'me').split.roundingNote).toBeNull();
+    expect(
+      checkDraft(draftOf(group, { amountText: '100', split: { method: 'equal', included: [] } }), group, 'me').split
+        .roundingNote,
+    ).toBeNull();
+    expect(
+      checkDraft(
+        draftOf(group, { amountText: '100', split: { method: 'exact', amounts: { me: '40', sara: '35', omar: '25' } } }),
+        group,
+        'me',
+      ).split.roundingNote,
+    ).toBeNull();
+  });
+});

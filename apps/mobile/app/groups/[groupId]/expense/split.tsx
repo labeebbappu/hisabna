@@ -2,7 +2,7 @@ import { formatMoney, personName, switchSplitMethod } from '@hisabna/app-core';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AmountInput, bareAmount, membersInOrder, PersonRow, TotalFooter, useDraft } from '@/draft';
+import { AmountInput, membersInOrder, PersonRow, TotalFooter, useDraft } from '@/draft';
 import { colors, space, TAP_MIN, type } from '@/theme';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
@@ -34,9 +34,6 @@ export default function SplitScreen() {
   let body: ReactNode;
   if (split.method === 'equal') {
     const owed = new Map((check.split.preview ?? []).map((a) => [a.personId, a.owed]));
-    const count = members.filter((m) => split.included.includes(m.id)).length;
-    // The leftover is only described here; app-core's split decides who gets it.
-    const leftover = total !== null && count > 0 ? total % BigInt(count) : 0n;
     body = (
       <>
         <Text accessibilityRole="header" style={styles.section}>
@@ -57,12 +54,7 @@ export default function SplitScreen() {
             );
           })}
         </View>
-        {total !== null && leftover !== 0n ? (
-          <Banner
-            tone="info"
-            text={`${bareAmount(total, currency)} doesn't divide evenly by ${count}. The extra ${bareAmount(leftover, currency)} goes to the person who paid.`}
-          />
-        ) : null}
+        {check.split.roundingNote ? <Banner tone="info" text={check.split.roundingNote} /> : null}
       </>
     );
   } else {
