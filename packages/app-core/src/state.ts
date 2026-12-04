@@ -23,10 +23,19 @@ export function emptyState(): AppState {
   return { version: 1, profile: null, groups: [], entries: [] };
 }
 
-/** Set or edit the profile. Once set, the profile id (the guest identity) never changes. */
+/**
+ * Set or edit the profile. Once set, the profile id (the guest identity) never changes.
+ * A new name is also given to You (the member with the profile id) in every group.
+ */
 export function setProfile(s: AppState, p: Profile): AppState {
   const name = cleanName(p.name, PERSON_NAME_MAX);
-  return { ...s, profile: { ...p, id: s.profile?.id ?? p.id, name } };
+  const id = s.profile?.id ?? p.id;
+  const profile = { ...p, id, name };
+  if (!s.profile || s.profile.name === name) return { ...s, profile };
+  const groups = s.groups.map((g) =>
+    g.members.some((m) => m.id === id) ? { ...g, members: g.members.map((m) => (m.id === id ? { ...m, name } : m)) } : g,
+  );
+  return { ...s, profile, groups };
 }
 
 export function getGroup(s: AppState, groupId: string): Group {

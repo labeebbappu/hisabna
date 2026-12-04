@@ -54,6 +54,22 @@ describe('setProfile', () => {
     expect(s2.profile?.id).toBe('me');
     expect(s2.profile?.name).toBe('Khalid A');
   });
+
+  it('renames You in every group when the name changes, and leaves other members alone', () => {
+    let s = withGroup();
+    s = createGroup(s, { name: 'Trip', type: 'trip', currency: 'QAR' }, 'g2', 2000);
+    s = addMember(s, 'g2', 'Sara', 'sara', 3000);
+    const renamed = setProfile(s, { ...profile, name: ' Khalid A ' });
+    for (const g of renamed.groups) {
+      expect(g.members.find((m) => m.id === 'me')?.name).toBe('Khalid A');
+    }
+    expect(getGroup(renamed, 'g2').members.find((m) => m.id === 'sara')?.name).toBe('Sara');
+  });
+
+  it('keeps the same groups when the name is unchanged', () => {
+    const s = withGroup();
+    expect(setProfile(s, { ...profile, timeZone: 'Asia/Riyadh' }).groups).toBe(s.groups);
+  });
 });
 
 describe('createGroup', () => {
