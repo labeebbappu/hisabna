@@ -1,4 +1,4 @@
-import { deserialize, recordPayment } from '@hisabna/app-core';
+import { createGroup, deserialize, recordPayment } from '@hisabna/app-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { STATE_KEY } from '../src/store';
@@ -92,4 +92,11 @@ test('a payment cannot be edited', async () => {
   await save(s);
   await renderRouter('./app', { initialUrl: EDIT('p1') });
   expect(await screen.findByText('Only expenses that are not deleted can be edited.')).toBeTruthy();
+});
+
+test('an expense opened for editing under another group cannot be edited', async () => {
+  const s = createGroup(villa14(), { name: 'Trip', type: 'trip', currency: 'SAR' }, 'trip', 70);
+  await save(s);
+  await renderRouter('./app', { initialUrl: '/groups/trip/expense/edit?entryId=karahi' });
+  expect(await screen.findByText('This entry no longer exists.')).toBeTruthy();
 });

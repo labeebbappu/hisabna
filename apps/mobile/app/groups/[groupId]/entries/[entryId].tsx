@@ -29,7 +29,8 @@ export default function EntryDetailScreen() {
   let detail: EntryDetail | null = null;
   let problem = 'This entry no longer exists.';
   try {
-    detail = entryDetail(state, entryId);
+    // A link that pairs an entry with another group is stale or wrong: don't show it in that group.
+    if (state.entries.some((e) => e.id === entryId && e.groupId === groupId)) detail = entryDetail(state, entryId);
   } catch (e) {
     if (!(e instanceof AppError)) throw e;
     problem = e.message;

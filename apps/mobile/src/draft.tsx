@@ -76,6 +76,9 @@ export function DraftProvider({ groupId, entryId, children }: { groupId: string;
   // Read the starting draft once: later store changes (this flow's own save) must not reset it.
   const [start] = useState<{ draft: ExpenseDraft | null; problem: string | null }>(() => {
     if (entryId === undefined || me === null) return { draft: null, problem: null };
+    if (!state.entries.some((e) => e.id === entryId && e.groupId === groupId)) {
+      return { draft: null, problem: 'This entry no longer exists.' };
+    }
     try {
       return { draft: entryDraft(state, entryId), problem: null };
     } catch (e) {

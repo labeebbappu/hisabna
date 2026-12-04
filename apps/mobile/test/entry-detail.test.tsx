@@ -1,4 +1,4 @@
-import { deleteEntry, deserialize, entryDetail, recordPayment, type AppState } from '@hisabna/app-core';
+import { createGroup, deleteEntry, deserialize, entryDetail, recordPayment, type AppState } from '@hisabna/app-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Alert, type AlertButton } from 'react-native';
@@ -98,4 +98,13 @@ test('an unknown entry shows a banner', async () => {
   await save(villa14());
   await renderRouter('./app', { initialUrl: url('nope') });
   expect(await screen.findByText('This entry no longer exists.')).toBeTruthy();
+});
+
+test('an entry opened under another group shows the stale-link banner', async () => {
+  let s = villa14();
+  s = createGroup(s, { name: 'Trip', type: 'trip', currency: 'SAR' }, 'trip', 70);
+  await save(s);
+  await renderRouter('./app', { initialUrl: '/groups/trip/entries/karahi' });
+  expect(await screen.findByText('This entry no longer exists.')).toBeTruthy();
+  expect(screen.queryByText('Karahi dinner')).toBeNull();
 });

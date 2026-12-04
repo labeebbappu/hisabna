@@ -238,3 +238,12 @@ describe('review fixes', () => {
     expect(e.shares.find((x) => x.personId === 'omar')?.owed).toBe(5000n);
   });
 });
+
+describe('removing a member who is only in deleted entries', () => {
+  it('says the entry is deleted', () => {
+    const s = deleteEntry(add({}), 'e1', 7000);
+    expect(expectAppError(() => removeMember(s, 'g1', 'omar'), 'MEMBER_IN_USE').message).toBe(
+      'Omar is part of a deleted entry, so they can\'t be removed. Deleted entries can be restored.',
+    );
+  });
+});

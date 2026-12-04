@@ -109,7 +109,7 @@ export function removeMember(s: AppState, groupId: string, memberId: PersonId): 
   if (!member.isPlaceholder) {
     throw new AppError('MEMBER_IN_USE', `${member.name} has joined the group, so they can't be removed.`);
   }
-  const used = s.entries.some(
+  const uses = s.entries.filter(
     (e) =>
       e.groupId === groupId &&
       (e.shares.some((sh) => sh.personId === memberId) ||
@@ -117,6 +117,15 @@ export function removeMember(s: AppState, groupId: string, memberId: PersonId): 
         // An Equal split keeps everyone it was between, even someone whose share rounded to 0.
         (e.kind === 'expense' && e.splitWith?.includes(memberId) === true)),
   );
-  if (used) throw new AppError('MEMBER_IN_USE', `${member.name} is part of an expense, so they can't be removed.`);
+  if (uses.some((e) => e.deletedAt === undefined)) {
+    throw new AppError('MEMBER_IN_USE', `${member.name} is part of an expense, so they can't be removed.`);
+  }
+  // Deleted entries keep their people so a restore never names someone who is gone.
+  if (uses.length > 0) {
+    throw new AppError(
+      'MEMBER_IN_USE',
+      `${member.name} is part of a deleted entry, so they can't be removed. Deleted entries can be restored.`,
+    );
+  }
   return replaceGroup(s, { ...group, members: group.members.filter((m) => m.id !== memberId) });
 }

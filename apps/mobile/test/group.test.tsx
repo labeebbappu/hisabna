@@ -92,6 +92,8 @@ describe('fixing mistakes', () => {
     expect(await screen.findByText("Deleted 'Karahi dinner'.")).toBeTruthy();
     await doubleTap(screen.getByLabelText('Undo'));
     expect(screen.queryByText("Deleted 'Karahi dinner'.")).toBeNull();
+    // The bar is for that one delete: the link no longer asks for it.
+    expect(screen).toHaveSearchParams({ groupId: GROUP_ID });
     expect(screen.getByLabelText(/^Karahi dinner/)).toBeTruthy();
     const karahi = (await stored()).entries.find((e) => e.id === 'karahi');
     expect(karahi?.history?.filter((h) => h.kind === 'restored')).toHaveLength(1);

@@ -312,9 +312,13 @@ export default function GroupScreen() {
             text={`Deleted '${entryLine(justDeleted, group, me).title}'.`}
             onUndo={() => {
               setHiddenUndo(undoKey);
+              router.setParams({ deleted: undefined });
               restore(justDeleted.id);
             }}
-            onTimeout={() => setHiddenUndo(undoKey)}
+            onTimeout={() => {
+              setHiddenUndo(undoKey);
+              router.setParams({ deleted: undefined });
+            }}
           />
         </View>
       ) : null}
