@@ -45,9 +45,15 @@ export default function StatementsScreen() {
     busyRef.current = true;
     setBusy(id);
     setError(false);
-    const result = await shareStatement(personStatement(state, groupId, id));
-    busyRef.current = false;
-    setBusy(null);
+    let result: 'shared' | 'failed' = 'failed';
+    try {
+      result = await shareStatement(personStatement(state, groupId, id));
+    } catch {
+      // Building the statement itself failed (the group changed under the screen): same message, Send stays usable.
+    } finally {
+      busyRef.current = false;
+      setBusy(null);
+    }
     if (result === 'shared') {
       haptic.success();
       setShared((s) => new Set(s).add(id));

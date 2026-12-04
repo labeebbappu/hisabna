@@ -25,9 +25,25 @@ function formatDate(date: Date, locale?: string): string {
   return date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+/** Each name part of a file name stays within this many UTF-8 bytes, so the whole name fits the 255-byte limit. */
+const PART_BYTES = 100;
+
+/** `text` cut at a code point boundary so it is at most `max` bytes in UTF-8 (an emoji is 4 bytes). */
+function fitBytes(text: string, max: number): string {
+  let out = '';
+  let bytes = 0;
+  for (const ch of text) {
+    const size = new TextEncoder().encode(ch).length;
+    if (bytes + size > max) break;
+    out += ch;
+    bytes += size;
+  }
+  return out.trim();
+}
+
 /** "Hisabna - Villa 14 flatmates - Omar.pdf", without characters a file name can't hold. */
 export function statementFileName(groupName: string, personName: string): string {
-  const safe = (s: string) => s.replace(/[/\\:*?"<>|]/g, '').replace(/\s+/g, ' ').trim();
+  const safe = (s: string) => fitBytes(s.replace(/[/\\:*?"<>|]/g, '').replace(/\s+/g, ' ').trim(), PART_BYTES);
   return `Hisabna - ${safe(groupName)} - ${safe(personName)}.pdf`;
 }
 

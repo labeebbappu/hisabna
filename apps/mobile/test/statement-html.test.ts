@@ -97,3 +97,10 @@ test('English sentences stay left to right around an Arabic name', () => {
   expect(html).toContain('<span dir="ltr"><bdi>نور</bdi> pays <bdi>Khalid</bdi></span>');
   expect(html).toContain('<td dir="ltr"><bdi>نور</bdi> paid <bdi>Khalid</bdi></td>');
 });
+
+test('a very long name keeps the file name within 255 bytes', () => {
+  const name = statementFileName('🏠'.repeat(50), '👩‍👩‍👧'.repeat(40));
+  expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(255);
+  expect(name.startsWith('Hisabna - 🏠')).toBe(true);
+  expect(name.endsWith('.pdf')).toBe(true);
+});

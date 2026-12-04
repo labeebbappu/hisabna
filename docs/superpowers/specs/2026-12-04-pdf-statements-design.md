@@ -38,7 +38,7 @@ One A4 page or more, English, in the app's dark-on-light print colours (not the 
 1. **Header:** "Hisabna statement", the group name, the person's name, and "Made on 4 Dec 2026".
 2. **Balance:** the person's balance sentence in large type, e.g. "Sara owes QAR 43.34 in total" or
    "Sara gets back QAR 96.67 in total" (same words as the Balances screen), coloured owe/owed with the arrow.
-3. **To settle:** the simplified payments that involve the person, e.g. "Sara pays You QAR 43.34"
+3. **To settle:** the simplified payments that involve the person, e.g. "Sara pays Khalid QAR 43.34"
    (group's simplified transfers, names as the Balances screen writes them, but "Khalid" instead of "You",
    because the reader is Sara: the statement is written for its reader — see Wording).
 4. **Activity:** a table, oldest first, of every entry where the person paid or owed something:
@@ -66,7 +66,7 @@ name), never "You". Example for Sara: "Sara owes QAR 43.34 in total", "Sara pays
 
 ## Rules (in `app-core`, tested)
 
-- `personStatement(state, groupId, personId, now)` returns plain data: group name and currency, person name,
+- `personStatement(state, groupId, personId)` returns plain data (the "Made on" date is added when the PDF is made): group name and currency, person name,
   net, the settle lines, and activity rows (date, description, paid by names, total, share paid, share owed),
   oldest first. No formatting of HTML here.
 - Names: the user's profile name instead of "You" everywhere in the statement.

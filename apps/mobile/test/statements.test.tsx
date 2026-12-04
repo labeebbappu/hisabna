@@ -93,3 +93,12 @@ test('the empty state when nobody has money to settle', async () => {
   await renderRouter('./app', { initialUrl: `/groups/${GROUP_ID}/statements` });
   expect(await screen.findByText('Everyone is settled. There are no statements to send.')).toBeTruthy();
 });
+
+test('an error while building a statement shows the error and frees every Send', async () => {
+  share.mockRejectedValue(new Error('boom'));
+  await openStatements();
+  const omar = screen.getByTestId(`statement-${OMAR}`);
+  await fireEvent.press(within(omar).getByRole('button', { name: 'Send' }));
+  expect(await screen.findByText("Couldn't make the statement. Try again.")).toBeTruthy();
+  for (const send of screen.getAllByRole('button', { name: 'Send' })) expect(send).toBeEnabled();
+});

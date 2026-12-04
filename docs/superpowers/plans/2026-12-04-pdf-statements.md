@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- Worktree `/Users/dev007/drive/ct-projects/hisabna-worktrees/feat-pdf-statements`, branch `feat/pdf-statements` (from `dev`). Conventional Commits, `git commit -s`, ending `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- pnpm: `/Users/dev007/.cache/node/corepack/v1/pnpm/12.23.0/pnpm`; for root scripts put `/private/tmp/claude-501/-Users-dev007-drive-ct-projects-hisabna/1315a028-2a26-44b6-a407-fac6a03b433a/scratchpad/bin` first on `PATH`. Expo's dev server rewrites `apps/mobile/tsconfig.json`; never commit that change.
+- Work in a task worktree on branch `feat/pdf-statements`, created from `origin/dev` (see `docs/WORKFLOW.md`). Conventional Commits, every commit signed off (`git commit -s`).
+- Use the pnpm version pinned in the root `package.json` (`packageManager`). Expo's dev server rewrites `apps/mobile/tsconfig.json`; never commit that change.
 - The PDF names everyone by name: the user is their **profile name**, never "You".
 - Only members other than the user with a **non-zero** net get a statement.
 - Copy (exact): Balances button **"Send statements"** (icon `send`); screen title **"Send statements"**; row button **"Send"**, while building **"Preparing…"**, after sharing a check and **"Shared"**; error banner **"Couldn't make the statement. Try again."**; empty state **"Everyone is settled. There are no statements to send."**
@@ -47,6 +47,7 @@
     kind: 'expense' | 'payment';
     date: string;          // YYYY-MM-DD, as stored
     title: string;         // expense description, or "Sara paid Khalid"
+    parties: { from: string; to: string } | null; // payments only, so the PDF can isolate each name
     paidBy: string;        // names of everyone who paid, ", "-joined
     total: bigint;
     share: bigint | null;  // what the entry says the person owes; null for payments
@@ -58,7 +59,7 @@
     personName: string;
     net: bigint;
     balanceLine: string;                                  // "Omar owes QAR 53.33 in total"
-    settle: { text: string; amount: bigint }[];           // { text: "Omar pays Sara", amount }
+    settle: { from: string; to: string; amount: bigint }[]; // { from: "Omar", to: "Sara", amount }, in the simplifier's order (largest first)
     rows: StatementRow[];                                  // oldest first (date, then createdAt)
   };
   export function personStatement(s: AppState, groupId: string, personId: PersonId): Statement;
@@ -74,7 +75,7 @@ it("builds Omar's statement with names, not You", () => {
   expect(st.personName).toBe('Omar');
   expect(st.net).toBe(-5333n);
   expect(st.balanceLine).toBe('Omar owes QAR 53.33 in total');
-  expect(st.settle).toEqual([{ text: 'Omar pays Sara', amount: 5333n }]);
+  expect(st.settle).toEqual([{ from: 'Omar', to: 'Sara', amount: 5333n }]);
   expect(st.rows.map((r) => [r.title, r.paidBy, r.total, r.share, r.effect])).toEqual([
     ['Karahi dinner', 'Khalid', 10000n, 3333n, -3333n],
     ['Kahramaa bill', 'Sara', 24000n, 8000n, -8000n],
@@ -85,7 +86,7 @@ it('rows always add up to the balance', () => { /* for SARA and OMAR: sum(effect
 it("says gets back for a creditor and names the user by profile name", () => {
   const st = personStatement(villa(), VILLA, SARA);
   expect(st.balanceLine).toBe('Sara gets back QAR 96.67 in total');
-  expect(st.settle).toEqual([{ text: 'Khalid pays Sara', amount: 4334n }, { text: 'Omar pays Sara', amount: 5333n }]);
+  expect(st.settle).toEqual([{ from: 'Omar', to: 'Sara', amount: 5333n }, { from: 'Khalid', to: 'Sara', amount: 4334n }]);
 });
 it('lists a payment as "From paid To" with no share', () => {
   // villa() + recordPayment Omar → Sara 53.33 (fawran): Omar's last row
@@ -241,3 +242,11 @@ test('the empty state when nobody has money to settle', …)
 - [ ] **Step 1: Root checks**: `pnpm lint && pnpm typecheck && pnpm test && pnpm licence-check`. Expected: all pass, new packages accepted.
 - [ ] **Step 2: Simulator**: in Expo Go, Villa-style data → Balances → Send statements → Send for one person: the share menu opens with the named PDF. Save the PDF to Files from the share menu (or open its preview) and screenshot it; check the balance, the table and the Balance row against the app. Watch Metro for deprecation warnings.
 - [ ] **Step 3: Commit, push, PR into `dev`**, link it to the thread.
+
+## As built
+
+The plan above is kept as written, with the interfaces corrected to what shipped: `settle` entries carry
+`from`/`to` names (largest debt first, as on Balances) and payment rows carry `parties`, so the PDF writes English
+sentences left to right and isolates each name in `<bdi>` (Arabic names). "Made on" comes from `shareStatement`,
+so `personStatement` takes no `now`. The PDF is A4 with print margins passed to `expo-print`, uses `en-GB` dates,
+and the previous statement PDF is removed when the next one is made.
