@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addMember, createGroup, deserialize, emptyState, serialize, setProfile } from '../src/index.js';
-import type { AppState } from '../src/index.js';
+import type { AppState, ExpenseEntry, PaymentEntry } from '../src/index.js';
 import { expectAppError } from './helpers.js';
 
 function sample(): AppState {
@@ -118,5 +118,56 @@ describe('persist', () => {
     const bad = serialize(sample()).replace('{"personId":"p2","paid":"1","owed":"0"}', '{"personId":"ghost","paid":"1","owed":"0"}');
     expect(bad).toContain('ghost');
     expectAppError(() => deserialize(bad), 'BAD_STATE');
+  });
+
+  it('round-trips deletedAt, history and splitWith', () => {
+    const base = sample();
+    const [e1, e2] = base.entries;
+    const s: AppState = {
+      ...base,
+      entries: [
+        {
+          ...(e1 as ExpenseEntry),
+          splitMethod: 'equal',
+          splitWith: ['me', 'p2'],
+          deletedAt: 6000,
+          history: [
+            { at: 3000, kind: 'added' },
+            { at: 5000, kind: 'edited', changes: [{ field: 'amount', from: 'QAR 1.00', to: 'QAR 2.00' }] },
+            { at: 6000, kind: 'deleted' },
+          ],
+        },
+        { ...(e2 as PaymentEntry), history: [{ at: 4000, kind: 'added' }] },
+      ],
+    };
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+
+  it('loads an old save without history, deletedAt or splitWith, and adds none of the keys', () => {
+    const loaded = deserialize(serialize(sample()));
+    for (const e of loaded.entries) {
+      expect('history' in e).toBe(false);
+      expect('deletedAt' in e).toBe(false);
+      expect('splitWith' in e).toBe(false);
+    }
+  });
+
+  it('rejects bad history, deletedAt or splitWith', () => {
+    const withEntry = (patch: Record<string, unknown>) => {
+      const raw = JSON.parse(serialize(sample()));
+      raw.entries[0] = { ...raw.entries[0], ...patch };
+      return JSON.stringify(raw);
+    };
+    const bad = [
+      { history: [{ at: 1, kind: 'renamed' }] },
+      { history: [{ at: '1', kind: 'added' }] },
+      { history: [{ at: 1, kind: 'edited', changes: [{ field: 'date', from: 'a', to: 'b' }] }] },
+      { history: [{ at: 1, kind: 'edited', changes: [{ field: 'amount', from: 1, to: 'b' }] }] },
+      { history: { at: 1, kind: 'added' } },
+      { deletedAt: 'yesterday' },
+      { splitWith: ['me', 'stranger'] },
+      { splitWith: 'me' },
+    ];
+    for (const patch of bad) expectAppError(() => deserialize(withEntry(patch)), 'BAD_STATE');
   });
 });

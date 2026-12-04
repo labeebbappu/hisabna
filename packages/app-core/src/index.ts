@@ -1,5 +1,8 @@
 export type {
   AppState,
+  Change,
+  ChangeField,
+  HistoryEvent,
   Entry,
   ExpenseEntry,
   Group,
@@ -17,9 +20,13 @@ export { formatPhone, isE164, normalizePhone } from './phone.js';
 export type { ParsedField } from './amount.js';
 export { addMember, createGroup, emptyState, getGroup, removeMember, setProfile } from './state.js';
 export { deserialize, serialize } from './persist.js';
+export { deleteEntry, deletedEntries, getEntry, liveEntries, restoreEntry } from './lifecycle.js';
 export { applyKey } from './keypad.js';
 export type { Key } from './keypad.js';
 export { addExpense, checkDraft, newDraft, switchSplitMethod } from './draft.js';
+export { editChanges, editExpense, editPreview, entryDraft, paidByText, splitText } from './edit.js';
+export { entryDetail, shareSentence } from './detail.js';
+export type { EntryDetail } from './detail.js';
 export type { DraftCheck, ExpenseDraft, PaidBy, SplitInput } from './draft.js';
 export { debtLine, entryLine, groupNets, groupTransfers, homeSummary, myStatus } from './balances.js';
 export type { EntryLine, GroupCard } from './balances.js';

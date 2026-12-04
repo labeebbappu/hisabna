@@ -425,3 +425,37 @@ describe('checkDraft split.roundingNote', () => {
     ).toBeNull();
   });
 });
+
+describe('addExpense history and split people', () => {
+  it('starts the history and keeps the Equal people, even those whose share is 0', () => {
+    const { s, group } = setup();
+    const draft = draftOf(group, {
+      amountText: '0.01',
+      paidBy: { mode: 'one', personId: 'omar' },
+      split: { method: 'equal', included: ['me', 'sara'] },
+    });
+    const entry = addExpense(s, 'g1', draft, 'e1', 5000).entries[0] as ExpenseEntry;
+    expect(entry.history).toEqual([{ at: 5000, kind: 'added' }]);
+    expect(entry.splitWith).toEqual(['me', 'sara']);
+    // No payer is in the split, so the one unit goes to the first member; Sara owes 0 and her row is dropped.
+    expect(entry.shares).toEqual([
+      { personId: 'me', paid: 0n, owed: 1n },
+      { personId: 'omar', paid: 1n, owed: 0n },
+    ]);
+  });
+
+  it('keeps splitWith in member order whatever order the draft lists them', () => {
+    const { s, group } = setup();
+    const draft = draftOf(group, { amountText: '30', split: { method: 'equal', included: ['omar', 'me'] } });
+    const entry = addExpense(s, 'g1', draft, 'e1', 5000).entries[0] as ExpenseEntry;
+    expect(entry.splitWith).toEqual(['me', 'omar']);
+  });
+
+  it('has no splitWith for Exact amounts', () => {
+    const { s, group } = setup();
+    const draft = draftOf(group, { amountText: '100', split: { method: 'exact', amounts: { me: '60', sara: '40' } } });
+    const entry = addExpense(s, 'g1', draft, 'e1', 5000).entries[0] as ExpenseEntry;
+    expect('splitWith' in entry).toBe(false);
+    expect(entry.history).toEqual([{ at: 5000, kind: 'added' }]);
+  });
+});

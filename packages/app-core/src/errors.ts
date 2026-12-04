@@ -10,7 +10,9 @@ export type AppErrorCode =
   | 'NO_PROFILE'
   | 'INVALID_DRAFT'
   | 'INVALID_PAYMENT'
-  | 'BAD_STATE';
+  | 'BAD_STATE'
+  | 'UNKNOWN_ENTRY'
+  | 'CANT_EDIT';
 
 /** An error whose `message` is user-facing copy, safe to show on screen. */
 export class AppError extends Error {

@@ -68,7 +68,7 @@ export function personStatement(s: AppState, groupId: string, personId: PersonId
     .map((t) => ({ from: name(t.from), to: name(t.to), amount: t.amount }));
 
   const rows: StatementRow[] = s.entries
-    .filter((e) => e.groupId === groupId)
+    .filter((e) => e.groupId === groupId && e.deletedAt === undefined)
     .sort((a, b) => (a.date === b.date ? a.createdAt - b.createdAt : a.date < b.date ? -1 : 1))
     .flatMap((e): StatementRow[] => {
       const mine = e.shares.find((x) => x.personId === personId);

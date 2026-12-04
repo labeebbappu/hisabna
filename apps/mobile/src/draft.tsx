@@ -2,6 +2,7 @@ import {
   AppError,
   checkDraft,
   type DraftCheck,
+  entryDraft,
   type ExpenseDraft,
   formatMoney,
   getGroup,
@@ -34,24 +35,60 @@ export type Draft = {
   setDraft(fn: (d: ExpenseDraft) => ExpenseDraft): void;
   /** Recomputed by app-core on every change. */
   check: DraftCheck;
+  /** Set when the draft edits a saved expense rather than adding one. */
+  editing: { entryId: string } | null;
 };
 
 const DraftContext = createContext<Draft | null>(null);
 
-function Ready({ groupId, group, me, children }: { groupId: string; group: Group; me: string; children: ReactNode }) {
-  const [draft, setState] = useState<ExpenseDraft>(() => newDraft(group, me, today()));
+function Ready({
+  groupId,
+  group,
+  me,
+  initial,
+  editing,
+  children,
+}: {
+  groupId: string;
+  group: Group;
+  me: string;
+  initial: ExpenseDraft;
+  editing: { entryId: string } | null;
+  children: ReactNode;
+}) {
+  const [draft, setState] = useState<ExpenseDraft>(initial);
   const setDraft = useCallback((fn: (d: ExpenseDraft) => ExpenseDraft) => setState(fn), []);
   const check = useMemo(() => checkDraft(draft, group, me), [draft, group, me]);
-  const value = useMemo(() => ({ groupId, group, me, draft, setDraft, check }), [groupId, group, me, draft, setDraft, check]);
+  const value = useMemo(
+    () => ({ groupId, group, me, draft, setDraft, check, editing }),
+    [groupId, group, me, draft, setDraft, check, editing],
+  );
   return <DraftContext.Provider value={value}>{children}</DraftContext.Provider>;
 }
 
-/** Holds one expense draft for the Add expense, Paid by and Split screens of a group. */
-export function DraftProvider({ groupId, children }: { groupId: string; children: ReactNode }) {
+/**
+ * Holds one expense draft for the Add expense (or Edit expense), Paid by and Split screens of a group.
+ * With `entryId`, the draft starts as that saved expense, read once when the flow opens.
+ */
+export function DraftProvider({ groupId, entryId, children }: { groupId: string; entryId?: string; children: ReactNode }) {
   const { state } = useStore();
   const me = state.profile?.id ?? null;
+  // Read the starting draft once: later store changes (this flow's own save) must not reset it.
+  const [start] = useState<{ draft: ExpenseDraft | null; problem: string | null }>(() => {
+    if (entryId === undefined || me === null) return { draft: null, problem: null };
+    if (!state.entries.some((e) => e.id === entryId && e.groupId === groupId)) {
+      return { draft: null, problem: 'This entry no longer exists.' };
+    }
+    try {
+      return { draft: entryDraft(state, entryId), problem: null };
+    } catch (e) {
+      if (!(e instanceof AppError)) throw e;
+      return { draft: null, problem: e.message };
+    }
+  });
+  const editing = useMemo(() => (entryId === undefined ? null : { entryId }), [entryId]);
   let group: Group | null = null;
-  let problem: string | null = null;
+  let problem: string | null = start.problem;
   try {
     group = getGroup(state, groupId);
   } catch (e) {
@@ -59,10 +96,10 @@ export function DraftProvider({ groupId, children }: { groupId: string; children
     problem = e.message;
   }
   if (me === null) problem = 'Set up your profile first.';
-  if (group === null || me === null) {
+  if (group === null || me === null || problem !== null) {
     return (
       <Screen>
-        <TopBar title="Add expense" onClose={() => router.dismissTo('/')} />
+        <TopBar title={entryId === undefined ? 'Add expense' : 'Edit expense'} onClose={() => router.dismissTo(group ? `/groups/${groupId}` : '/')} />
         <View style={styles.body}>
           <Banner tone="error" text={problem ?? 'This group no longer exists.'} />
         </View>
@@ -70,7 +107,13 @@ export function DraftProvider({ groupId, children }: { groupId: string; children
     );
   }
   return (
-    <Ready groupId={groupId} group={group} me={me}>
+    <Ready
+      groupId={groupId}
+      group={group}
+      me={me}
+      initial={start.draft ?? newDraft(group, me, today())}
+      editing={editing}
+    >
       {children}
     </Ready>
   );

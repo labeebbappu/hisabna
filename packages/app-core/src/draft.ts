@@ -44,7 +44,7 @@ export type DraftCheck = {
 };
 
 /** Members in join order: the order splits and leftover units follow. */
-function membersInOrder(group: Group): Member[] {
+export function membersInOrder(group: Group): Member[] {
   return [...group.members].sort((a, b) => a.joinedAt - b.joinedAt);
 }
 
@@ -151,6 +151,13 @@ function checkDescription(raw: string): string | null {
   return null;
 }
 
+/** For an Equal split, the included people in member order; nothing for Exact. */
+function splitWithOf(split: SplitInput, group: Group): { splitWith?: PersonId[] } {
+  if (split.method !== 'equal') return {};
+  const chosen = new Set(split.included);
+  return { splitWith: membersInOrder(group).filter((m) => chosen.has(m.id)).map((m) => m.id) };
+}
+
 /** A fresh draft: paid by me, split equally between every member. */
 export function newDraft(group: Group, me: PersonId, today: string): ExpenseDraft {
   return {
@@ -215,12 +222,12 @@ export function checkDraft(draft: ExpenseDraft, group: Group, me: PersonId): Dra
   };
 }
 
-/** Save a draft as an expense; a second call with the same id is a no-op. Throws INVALID_DRAFT, with the first problem as its message, unless it can be saved. */
-export function addExpense(s: AppState, groupId: string, draft: ExpenseDraft, id: string, now: number): AppState {
-  // Idempotent on id: a repeated save (a double tap) changes nothing.
-  if (s.entries.some((e) => e.id === id)) return s;
+/** What a valid draft saves: the money and words of an expense. Shared by adding and editing. */
+export type ExpenseParts = Pick<ExpenseEntry, 'total' | 'shares' | 'description' | 'splitMethod' | 'splitWith'>;
+
+/** Turn a draft into expense parts. Throws INVALID_DRAFT, with the first problem as its message, unless it can be saved. */
+export function expenseParts(s: AppState, group: Group, draft: ExpenseDraft): ExpenseParts {
   if (!s.profile) throw new AppError('NO_PROFILE', 'Set up your profile first.');
-  const group = getGroup(s, groupId);
   const check = checkDraft(draft, group, s.profile.id);
   if (!check.canSave || check.shares === null || check.total === null) {
     const first =
@@ -232,16 +239,29 @@ export function addExpense(s: AppState, groupId: string, draft: ExpenseDraft, id
       'Check the expense details.';
     throw new AppError('INVALID_DRAFT', first);
   }
+  return {
+    total: check.total,
+    shares: check.shares,
+    description: draft.description.trim(),
+    splitMethod: draft.split.method,
+    ...splitWithOf(draft.split, group),
+  };
+}
+
+/** Save a draft as an expense; a second call with the same id is a no-op. Throws INVALID_DRAFT unless it can be saved. */
+export function addExpense(s: AppState, groupId: string, draft: ExpenseDraft, id: string, now: number): AppState {
+  // Idempotent on id: a repeated save (a double tap) changes nothing.
+  if (s.entries.some((e) => e.id === id)) return s;
+  if (!s.profile) throw new AppError('NO_PROFILE', 'Set up your profile first.');
+  const group = getGroup(s, groupId);
   const entry: ExpenseEntry = {
     kind: 'expense',
     id,
     groupId,
-    total: check.total,
     date: draft.date,
     createdAt: now,
-    shares: check.shares,
-    description: draft.description.trim(),
-    splitMethod: draft.split.method,
+    ...expenseParts(s, group, draft),
+    history: [{ at: now, kind: 'added' }],
   };
   return { ...s, entries: [...s.entries, entry] };
 }
