@@ -9,8 +9,6 @@ import { Chip } from '@/ui/Chip';
 import { Screen } from '@/ui/Screen';
 import { TopBar } from '@/ui/TopBar';
 
-const ROUNDING_NOTE = 'With an uneven split, the extra unit goes to the person who paid the most.';
-
 export default function PaidByScreen() {
   const { group, me, draft, setDraft, check } = useDraft();
   const currency = group.currency;
@@ -101,7 +99,7 @@ export default function PaidByScreen() {
                 );
               })}
             </View>
-            <Banner tone="info" text={ROUNDING_NOTE} />
+            {check.split.roundingNote ? <Banner tone="info" text={check.split.roundingNote} /> : null}
             {check.payers.error ? <Banner tone="error" text={check.payers.error} /> : null}
             <TotalFooter
               error={check.payers.error}

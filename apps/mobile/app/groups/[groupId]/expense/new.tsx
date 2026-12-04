@@ -1,4 +1,4 @@
-import { addExpense, AppError, applyKey, personName } from '@hisabna/app-core';
+import { addExpense, AppError, applyKey, parseAmountField, personName } from '@hisabna/app-core';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,8 +14,6 @@ import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 import { TopBar } from '@/ui/TopBar';
 
-const DESCRIPTION_MAX = 80;
-
 export default function NewExpenseScreen() {
   const { update } = useStore();
   const { groupId, group, me, draft, setDraft, check } = useDraft();
@@ -26,7 +24,16 @@ export default function NewExpenseScreen() {
   const currency = group.currency;
 
   const paidBy = draft.paidBy;
-  const payers = paidBy.mode === 'one' ? [paidBy.personId] : Object.keys(paidBy.amounts);
+  // In multiple mode, a ticked payer with a blank or zero amount has paid nothing, so is not counted.
+  const payers =
+    paidBy.mode === 'one'
+      ? [paidBy.personId]
+      : Object.entries(paidBy.amounts)
+          .filter(([, text]) => {
+            const parsed = parseAmountField(text, currency);
+            return parsed.ok && parsed.minor > 0n;
+          })
+          .map(([id]) => id);
   const [onlyPayer] = payers;
   const paidByLabel =
     payers.length === 1 && onlyPayer !== undefined
@@ -68,7 +75,6 @@ export default function NewExpenseScreen() {
           label="Description"
           value={draft.description}
           onChangeText={(description) => setDraft((d) => ({ ...d, description }))}
-          maxLength={DESCRIPTION_MAX}
           error={draft.description.length > 0 ? check.descriptionError : null}
         />
         <View style={styles.chips}>
