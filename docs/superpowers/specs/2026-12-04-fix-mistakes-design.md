@@ -90,7 +90,7 @@ already skips deleted entries.
   line lists each changed field with display text: amount "QAR 100.00"; description; paid by "You" or
   "Sara 60.00, You 40.00"; split "Equally · 3 people" or "Exact amounts: Sara 40.00, You 60.00". A method switch
   that leaves the money the same is still a (split) change.
-- **Rebuilding the draft:** an Equal split's people are everyone with a share row in that expense (not "owed > 0"),
+- **Rebuilding the draft:** an Equal split's people are stored on the expense as `splitWith` (share rows drop people whose share is 0; older saves fall back to rows with owed > 0),
   and Exact amounts come from each row's owed. A round-trip test (save → rebuild → save) must reproduce the same
   shares, including a tiny total such as QAR 0.02 split three ways; the builder confirms which rows splitting
   creates and pins it in that test.
