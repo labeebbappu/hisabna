@@ -102,11 +102,26 @@ function partsOrNull(s: AppState, group: Group, draft: ExpenseDraft): ExpensePar
   }
 }
 
+/** "Equally: You, Sara": the Equal split's people by name, for when the headcount alone hides a change. */
+function splitPeopleText(group: Group, myId: PersonId, e: ExpenseParts): string {
+  return `Equally: ${splitPeople(group, e).map((id) => personName(group, id, myId)).join(', ')}`;
+}
+
+function samePeople(group: Group, a: ExpenseParts, b: ExpenseParts): boolean {
+  if (a.splitMethod !== 'equal' || b.splitMethod !== 'equal') return true;
+  return splitPeople(group, a).join('\n') === splitPeople(group, b).join('\n');
+}
+
 function changesBetween(group: Group, myId: PersonId, before: ExpenseParts, after: ExpenseParts): Change[] {
   const from = textsOf(group, myId, before);
   const to = textsOf(group, myId, after);
-  // Equal money follows from total, payers and people; Exact and several-payer texts carry the amounts.
-  // So equal texts mean equal shares.
+  // "Equally · 2 people" can stay the same while the people change: then name them.
+  if (from.split === to.split && !samePeople(group, before, after)) {
+    from.split = splitPeopleText(group, myId, before);
+    to.split = splitPeopleText(group, myId, after);
+  }
+  // With the people named, equal texts mean equal shares: Equal money follows from total, payers and people;
+  // Exact and several-payer texts carry the amounts.
   return FIELDS.filter((f) => from[f] !== to[f]).map((field) => ({ field, from: from[field], to: to[field] }));
 }
 

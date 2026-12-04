@@ -4,6 +4,7 @@ import {
   addMember,
   createGroup,
   deleteEntry,
+  deserialize,
   editChanges,
   editExpense,
   editPreview,
@@ -13,6 +14,8 @@ import {
   getGroup,
   newDraft,
   recordPayment,
+  removeMember,
+  serialize,
   setProfile,
   shareSentence,
 } from '../src/index.js';
@@ -212,5 +215,26 @@ describe('editPreview', () => {
     const s = add({});
     expect(editPreview(s, 'e1', entryDraft(s, 'e1'))).toEqual([]);
     expect(editPreview(s, 'e1', { ...entryDraft(s, 'e1'), amountText: '' })).toEqual([]);
+  });
+});
+
+describe('review fixes', () => {
+  it('a member who is only in splitWith cannot be removed, so saved state still loads', () => {
+    const s = add({ amountText: '0.01', split: { method: 'equal', included: ['sara', 'omar'] } });
+    expect(expense(s).splitWith).toEqual(['sara', 'omar']);
+    expect(expense(s).shares.some((x) => x.personId === 'omar')).toBe(false);
+    expectAppError(() => removeMember(s, 'g1', 'omar'), 'MEMBER_IN_USE');
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
+
+  it('swapping who is in an Equal split, same headcount, is a change that can be saved', () => {
+    const s = add({ split: { method: 'equal', included: ['me', 'sara'] } });
+    const d: ExpenseDraft = { ...entryDraft(s, 'e1'), split: { method: 'equal', included: ['me', 'omar'] } };
+    expect(editChanges(s, 'e1', d)).toEqual([
+      { field: 'split', from: 'Equally: You, Sara', to: 'Equally: You, Omar' },
+    ]);
+    const e = expense(editExpense(s, 'e1', d, 9000));
+    expect(e.splitWith).toEqual(['me', 'omar']);
+    expect(e.shares.find((x) => x.personId === 'omar')?.owed).toBe(5000n);
   });
 });

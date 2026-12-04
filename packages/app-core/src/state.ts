@@ -113,7 +113,9 @@ export function removeMember(s: AppState, groupId: string, memberId: PersonId): 
     (e) =>
       e.groupId === groupId &&
       (e.shares.some((sh) => sh.personId === memberId) ||
-        (e.kind === 'payment' && (e.from === memberId || e.to === memberId))),
+        (e.kind === 'payment' && (e.from === memberId || e.to === memberId)) ||
+        // An Equal split keeps everyone it was between, even someone whose share rounded to 0.
+        (e.kind === 'expense' && e.splitWith?.includes(memberId) === true)),
   );
   if (used) throw new AppError('MEMBER_IN_USE', `${member.name} is part of an expense, so they can't be removed.`);
   return replaceGroup(s, { ...group, members: group.members.filter((m) => m.id !== memberId) });
