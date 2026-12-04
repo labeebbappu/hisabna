@@ -24,4 +24,6 @@ export type { DraftCheck, ExpenseDraft, PaidBy, SplitInput } from './draft.js';
 export { debtLine, entryLine, groupNets, groupTransfers, homeSummary, myStatus } from './balances.js';
 export type { EntryLine, GroupCard } from './balances.js';
 export { checkPayment, recordPayment } from './payment.js';
+export { personStatement, statementPeople } from './statement.js';
+export type { Statement, StatementRow } from './statement.js';
 export type { PaymentCheck, PaymentInput } from './payment.js';
