@@ -79,7 +79,7 @@ Deferred follow-ups:
 - Overpay warning uses the error-tone Banner; it needs a warning tone.
 - Rounding-note wording when 1 unit is left over ("first people … 0.01 each").
 - Duplicated UI helpers (length, close/back, pill style, membersInOrder): move to src/ui and app-core. (CreateIcon is gone: the top bar exports `TopBarButton`.)
-- Members Add has no onSubmitEditing; removeError is not cleared on typing.
+- Members: removeError is not cleared on typing. (Add on Return: done in the UI modernisation.)
 - Balances transfer card: accessibilityLabel on a non-accessible View.
 - lightningcss-* licence prefix is broad.
 - app.json template leftovers; icon attribution before any store build.

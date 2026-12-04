@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { newId, now, PROFILE_CURRENCIES } from '@/env';
+import { haptic } from '@/haptics';
 import { useStore } from '@/store';
 import { colors, radius, space, type } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
@@ -58,6 +59,7 @@ export default function NewGroupScreen() {
       setError(e.message);
       return;
     }
+    haptic.success();
     router.replace(`/groups/${id}/members`);
   }
 
@@ -107,7 +109,7 @@ export default function NewGroupScreen() {
         {error ? <Banner tone="error" text={error} /> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Create group" feedback="success" onPress={onCreate} disabled={!canCreate} />
+        <Button label="Create group" onPress={onCreate} disabled={!canCreate} />
       </View>
     </Screen>
   );

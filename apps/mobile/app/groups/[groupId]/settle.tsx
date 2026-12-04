@@ -14,6 +14,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { newId, now, today } from '@/env';
+import { haptic } from '@/haptics';
 import { useStore } from '@/store';
 import { Pop } from '@/motion';
 import { colors, radius, space, type } from '@/theme';
@@ -90,6 +91,7 @@ export default function SettleScreen() {
       }
       throw e;
     }
+    haptic.success();
     router.dismissTo(`/groups/${group.id}/balances`);
   };
 
@@ -124,7 +126,7 @@ export default function SettleScreen() {
       </ScrollView>
       <NumberPad onKey={onKey} />
       <View style={styles.footer}>
-        <Button label={recordLabel} feedback="success" disabled={!check.canRecord} onPress={onRecord} />
+        <Button label={recordLabel} disabled={!check.canRecord} onPress={onRecord} />
         <Button label="Not yet" variant="outline" onPress={back} />
       </View>
     </Screen>

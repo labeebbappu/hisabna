@@ -29,7 +29,12 @@ export function Chip({
       style={(pressed) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}
     >
       <View style={styles.content}>
-        {icon ? <Icon name={icon} size={16} color={selected ? colors['on-accent'] : colors.text} /> : null}
+        {selected ? (
+          // A check as well as the colour, so the selection never relies on colour alone.
+          <Icon name="check" size={16} color={colors['on-accent']} testID="chip-check" />
+        ) : icon ? (
+          <Icon name={icon} size={16} color={colors.text} />
+        ) : null}
         <Text style={[styles.text, selected && styles.selectedText]}>{label}</Text>
       </View>
     </PressScale>

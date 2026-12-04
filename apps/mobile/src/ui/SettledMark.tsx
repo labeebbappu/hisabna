@@ -21,6 +21,9 @@ export function SettledMark({ celebrate }: { celebrate: boolean }) {
     if (!celebrate) return;
     haptic.success();
     if (reduced) return;
+    // The mark usually mounts before `celebrate` turns true, so start from nothing for the spring to show.
+    scale.setValue(0);
+    ring.setValue(0);
     Animated.parallel([
       Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 12, bounciness: 14 }),
       Animated.timing(ring, {
@@ -38,7 +41,7 @@ export function SettledMark({ celebrate }: { celebrate: boolean }) {
   return (
     <View style={styles.box} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {play ? <Animated.View style={[styles.ring, { opacity: ringOpacity, transform: [{ scale: ringScale }] }]} /> : null}
-      <Animated.View style={[styles.circle, { transform: [{ scale }] }]}>
+      <Animated.View testID="settled-check" style={[styles.circle, { transform: [{ scale }] }]}>
         <Icon name="check" size={30} color={colors['on-accent']} />
       </Animated.View>
     </View>

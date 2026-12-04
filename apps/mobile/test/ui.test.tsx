@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { Button } from '../src/ui/Button';
+import { Chip } from '../src/ui/Chip';
+import { SettledMark } from '../src/ui/SettledMark';
 import { MoneyText } from '../src/ui/MoneyText';
 import { NumberPad } from '../src/ui/NumberPad';
 
@@ -42,4 +45,21 @@ test('NumberPad sends digits and the decimal point', async () => {
   await fireEvent.press(screen.getByLabelText('7'));
   await fireEvent.press(screen.getByLabelText('Decimal point'));
   expect(onKey.mock.calls).toEqual([['7'], ['.']]);
+});
+
+test('a selected Chip shows a check, not only a colour', async () => {
+  await render(<Chip label="Home" icon="home" selected onPress={() => {}} />);
+  expect(screen.getByTestId('chip-check', { includeHiddenElements: true })).toBeTruthy();
+});
+
+test('an unselected Chip shows no check', async () => {
+  await render(<Chip label="Trip" selected={false} onPress={() => {}} />);
+  expect(screen.queryByTestId('chip-check', { includeHiddenElements: true })).toBeNull();
+});
+
+test('SettledMark springs in from zero when it starts celebrating after mounting', async () => {
+  const view = await render(<SettledMark celebrate={false} />);
+  await view.rerender(<SettledMark celebrate />);
+  const scale = (StyleSheet.flatten(screen.getByTestId('settled-check', { includeHiddenElements: true }).props.style).transform as { scale: number }[])[0]?.scale;
+  expect(scale).toBeLessThan(1);
 });

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { deviceDefaults, newId, PROFILE_CURRENCIES } from '@/env';
 import { FadeIn, Pop } from '@/motion';
+import { haptic } from '@/haptics';
 import { useStore } from '@/store';
 import { colors, space, type } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
@@ -41,6 +42,7 @@ export default function ProfileScreen() {
       setError(e.message);
       return;
     }
+    haptic.success();
     router.replace('/');
   }
 
@@ -77,7 +79,7 @@ export default function ProfileScreen() {
         {error ? <Banner tone="error" text={error} /> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Continue" feedback="success" onPress={onContinue} disabled={!canContinue} />
+        <Button label="Continue" onPress={onContinue} disabled={!canContinue} />
       </View>
     </Screen>
   );

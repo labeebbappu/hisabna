@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { previewLine, useDraft } from '@/draft';
 import { newId, now } from '@/env';
 import { FadeIn, Pop } from '@/motion';
+import { haptic } from '@/haptics';
 import { useStore } from '@/store';
 import { colors, radius, space, type } from '@/theme';
 import { Banner } from '@/ui/Banner';
@@ -58,6 +59,7 @@ export default function NewExpenseScreen() {
       setSaveError(e.message);
       return;
     }
+    haptic.success();
     toGroup();
   };
 
@@ -92,7 +94,7 @@ export default function NewExpenseScreen() {
           <Chip label={check.split.label} icon="pie-chart" selected={false} onPress={() => router.push(`/groups/${groupId}/expense/split`)} />
         </View>
         {check.split.preview ? (
-          <FadeIn key={previewLine(group, me, check.split.preview)}>
+          <FadeIn>
             <Text style={styles.preview}>{previewLine(group, me, check.split.preview)}</Text>
           </FadeIn>
         ) : null}
@@ -103,7 +105,7 @@ export default function NewExpenseScreen() {
       </ScrollView>
       <NumberPad onKey={(key) => setDraft((d) => ({ ...d, amountText: applyKey(d.amountText, key, currency) }))} />
       <View style={styles.footer}>
-        <Button label="Save expense" feedback="success" onPress={onSave} disabled={!check.canSave} />
+        <Button label="Save expense" onPress={onSave} disabled={!check.canSave} />
       </View>
     </Screen>
   );

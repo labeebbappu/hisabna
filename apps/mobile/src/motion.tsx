@@ -135,13 +135,12 @@ export function FadeIn({ index = 0, style, children }: { index?: number; style?:
 export function Pop({ value, style, children }: { value: unknown; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
   const reducedMotion = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
-  const first = useRef(true);
+  const last = useRef(value);
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    // Only a real change pops: not the first show, and not a Reduce motion switch.
+    if (Object.is(last.current, value)) return;
+    last.current = value;
     if (reducedMotion) return;
     scale.setValue(1);
     Animated.sequence([
