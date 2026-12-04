@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "@hisabna/ledger": "workspace:*",
-    "@hisabna/money": "workspace:*"
+    "@hisabna/money": "workspace:*",
+    "libphonenumber-js": "1.13.18"
   },
   "devDependencies": {
     "@hisabna/config-eslint": "workspace:*",
