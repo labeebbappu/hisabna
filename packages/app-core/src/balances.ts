@@ -3,6 +3,7 @@ import type { LedgerEntry, PersonId, Transfer } from '@hisabna/ledger';
 import type { CurrencyCode } from '@hisabna/money';
 import { formatMoney, personName } from './copy.js';
 import { AppError } from './errors.js';
+import { historyOf, liveEntries } from './lifecycle.js';
 import { getGroup } from './state.js';
 import type { AppState, Entry, Group, PaymentMethod } from './types.js';
 
@@ -26,8 +27,9 @@ export function memberOrder(group: Group): PersonId[] {
   return [...group.members].sort((a, b) => a.joinedAt - b.joinedAt).map((m) => m.id);
 }
 
+/** The group's entries that count (not deleted). */
 function groupEntries(s: AppState, groupId: string): Entry[] {
-  return s.entries.filter((e) => e.groupId === groupId);
+  return liveEntries(s, groupId);
 }
 
 function me(s: AppState): PersonId {
@@ -41,7 +43,7 @@ export function groupNets(s: AppState, groupId: string): Map<PersonId, bigint> {
   const ledger: LedgerEntry[] = groupEntries(s, groupId).map((e) => ({
     id: e.id,
     currency: group.currency,
-    deleted: false,
+    deleted: e.deletedAt !== undefined,
     shares: e.shares,
   }));
   const computed = computeNets(ledger).get(group.currency) ?? new Map<PersonId, bigint>();
@@ -65,8 +67,12 @@ export function myStatus(s: AppState, groupId: string): { net: bigint; debts: Tr
 }
 
 function lastActivityAt(s: AppState, group: Group): number {
+  // Every entry, deleted ones too: adding, editing, deleting and restoring are all activity.
   let latest: number | null = null;
-  for (const e of groupEntries(s, group.id)) if (latest === null || e.createdAt > latest) latest = e.createdAt;
+  for (const e of s.entries) {
+    if (e.groupId !== group.id) continue;
+    for (const at of [e.createdAt, ...historyOf(e).map((h) => h.at)]) if (latest === null || at > latest) latest = at;
+  }
   return latest ?? group.createdAt;
 }
 

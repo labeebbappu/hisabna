@@ -20,6 +20,7 @@ export { formatPhone, isE164, normalizePhone } from './phone.js';
 export type { ParsedField } from './amount.js';
 export { addMember, createGroup, emptyState, getGroup, removeMember, setProfile } from './state.js';
 export { deserialize, serialize } from './persist.js';
+export { deleteEntry, deletedEntries, getEntry, liveEntries, restoreEntry } from './lifecycle.js';
 export { applyKey } from './keypad.js';
 export type { Key } from './keypad.js';
 export { addExpense, checkDraft, newDraft, switchSplitMethod } from './draft.js';
