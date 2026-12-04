@@ -4,8 +4,9 @@ import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { previewLine, useDraft } from '@/draft';
 import { newId, now } from '@/env';
+import { FadeIn, Pop } from '@/motion';
 import { useStore } from '@/store';
-import { colors, space, type } from '@/theme';
+import { colors, radius, space, type } from '@/theme';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
@@ -69,7 +70,16 @@ export default function NewExpenseScreen() {
         <Text style={styles.group}>{group.name}</Text>
         <View style={styles.amountRow} accessible accessibilityLabel={`Amount, ${currency} ${amountShown}`}>
           <Text style={styles.code}>{currency}</Text>
-          <Text style={[styles.amount, draft.amountText === '' && styles.muted]}>{amountShown}</Text>
+          <Pop value={amountShown}>
+            <Text
+              style={[styles.amount, draft.amountText === '' && styles.muted]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.5}
+            >
+              {amountShown}
+            </Text>
+          </Pop>
         </View>
         <TextField
           label="Description"
@@ -78,11 +88,13 @@ export default function NewExpenseScreen() {
           error={draft.description.length > 0 ? check.descriptionError : null}
         />
         <View style={styles.chips}>
-          <Chip label={paidByLabel} selected={false} onPress={() => router.push(`/groups/${groupId}/expense/paid-by`)} />
-          <Chip label={check.split.label} selected={false} onPress={() => router.push(`/groups/${groupId}/expense/split`)} />
+          <Chip label={paidByLabel} icon="user" selected={false} onPress={() => router.push(`/groups/${groupId}/expense/paid-by`)} />
+          <Chip label={check.split.label} icon="pie-chart" selected={false} onPress={() => router.push(`/groups/${groupId}/expense/split`)} />
         </View>
         {check.split.preview ? (
-          <Text style={styles.preview}>{previewLine(group, me, check.split.preview)}</Text>
+          <FadeIn key={previewLine(group, me, check.split.preview)}>
+            <Text style={styles.preview}>{previewLine(group, me, check.split.preview)}</Text>
+          </FadeIn>
         ) : null}
         {errors.map((e) => (
           <Banner key={e} tone="error" text={e} />
@@ -91,7 +103,7 @@ export default function NewExpenseScreen() {
       </ScrollView>
       <NumberPad onKey={(key) => setDraft((d) => ({ ...d, amountText: applyKey(d.amountText, key, currency) }))} />
       <View style={styles.footer}>
-        <Button label="Save expense" onPress={onSave} disabled={!check.canSave} />
+        <Button label="Save expense" feedback="success" onPress={onSave} disabled={!check.canSave} />
       </View>
     </Screen>
   );
@@ -99,12 +111,20 @@ export default function NewExpenseScreen() {
 
 const styles = StyleSheet.create({
   body: { padding: space['space-4'], gap: space['space-4'] },
-  group: { ...type['body-sm'], color: colors['text-muted'], textAlign: 'center' },
-  amountRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: space['space-2'] },
-  code: { ...type.title, color: colors['text-muted'] },
-  amount: { ...type.amount, color: colors.text, fontVariant: ['tabular-nums'] },
+  group: { ...type['body-sm'], fontWeight: '600', color: colors['text-muted'], textAlign: 'center' },
+  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space['space-3'] },
+  code: {
+    ...type.label,
+    color: colors.text,
+    paddingHorizontal: space['space-3'],
+    paddingVertical: space['space-2'],
+    borderRadius: radius['radius-pill'],
+    backgroundColor: colors['surface-high'],
+    overflow: 'hidden',
+  },
+  amount: { ...type['display-xl'], fontSize: 56, lineHeight: 64, color: colors.text, fontVariant: ['tabular-nums'] },
   muted: { color: colors['text-muted'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['space-2'] },
-  preview: { ...type['body-sm'], color: colors['text-muted'], fontVariant: ['tabular-nums'] },
+  preview: { ...type['body-sm'], color: colors['text-muted'], fontVariant: ['tabular-nums'], textAlign: 'center' },
   footer: { paddingHorizontal: space['space-4'], paddingBottom: space['space-4'] },
 });
