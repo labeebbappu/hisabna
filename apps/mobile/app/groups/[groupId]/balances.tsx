@@ -1,4 +1,4 @@
-import { debtLine, formatMoney, type Group, groupNets, groupTransfers, personName } from '@hisabna/app-core';
+import { debtLine, formatMoney, type Group, groupNets, groupTransfers, personName, statementPeople } from '@hisabna/app-core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PersonAvatar } from '@/draft';
@@ -123,6 +123,15 @@ export default function BalancesScreen() {
             </FadeIn>
           ))}
         </View>
+
+        {statementPeople(state, group.id).length > 0 ? (
+          <Button
+            label="Send statements"
+            variant="secondary"
+            icon="send"
+            onPress={() => router.push(`/groups/${group.id}/statements`)}
+          />
+        ) : null}
 
         <Text style={styles.caption}>Hisabna records payments. Money moves in your bank app or Fawran.</Text>
       </ScrollView>

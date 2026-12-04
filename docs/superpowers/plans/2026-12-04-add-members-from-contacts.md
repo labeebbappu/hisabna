@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- Work in `/Users/dev007/drive/ct-projects/hisabna-worktrees/feat-members-from-contacts` on branch `feat/members-from-contacts`. Conventional Commits, every commit signed off (`git commit -s`), ending with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- `pnpm` on this machine: use `/Users/dev007/.cache/node/corepack/v1/pnpm/12.23.0/pnpm` (the global shim is broken). For root scripts put `/private/tmp/claude-501/-Users-dev007-drive-ct-projects-hisabna/1315a028-2a26-44b6-a407-fac6a03b433a/scratchpad/bin` first on `PATH` (it holds a working `pnpm` wrapper).
+- Work in a task worktree on branch `feat/members-from-contacts`, created from `origin/dev` (see `docs/WORKFLOW.md`). Conventional Commits, every commit signed off (`git commit -s`).
+- Use the pnpm version pinned in the root `package.json` (`packageManager`).
 - Phone numbers are stored in E.164 (`+97455551234`) and shown in international format (`+974 5555 1234`).
 - A number with no country code takes the device region's country; an unknown or missing region means Qatar (`QA`).
 - Saved state stays `version: 1`; a member without `phone` has no `phone` key at all.

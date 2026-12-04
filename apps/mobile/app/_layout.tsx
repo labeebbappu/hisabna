@@ -34,6 +34,7 @@ function RootStack() {
           <Stack.Screen name="groups/[groupId]/members" />
           <Stack.Screen name="groups/[groupId]/balances" />
           <Stack.Screen name="groups/[groupId]/settle" />
+          <Stack.Screen name="groups/[groupId]/statements" />
           <Stack.Screen name="groups/[groupId]/expense" options={SHEET} />
         </Stack.Protected>
         <Stack.Screen name="profile" />
