@@ -129,3 +129,14 @@ Known: on the iOS simulator the share menu takes about 6–8 s to appear; "Prepa
 Branch: `fix/ledger-test-timeout`. The ledger's exhaustive and property tests take under a second alone but timed
 out at 5.7 s on CI (PR #12), where turbo runs every package's lint, typecheck and tests at once. The ledger test
 timeout is now 30 s (`packages/ledger/vitest.config.ts`). Done.
+
+# Fixing mistakes
+
+Branch: `feat/fix-mistakes`. Spec: `docs/superpowers/specs/2026-12-04-fix-mistakes-design.md`;
+plan: `docs/superpowers/plans/2026-12-04-fix-mistakes.md`.
+Entry rows open an Expense detail page: who paid and what each person owes, and a history newest first (added,
+each change old → new, deleted, restored). Expenses can be edited with the Add expense form, prefilled, with a
+"What will change" card; payments can only be deleted. Delete asks first, then the group shows an Undo bar for
+5 seconds and a "Deleted (N)" list restores any entry exactly. Deleted entries count nowhere (balances, Home,
+statements, PDF). Saved state stays `version: 1`: entries gain optional `deletedAt`, `history` and, for Equal
+splits, `splitWith` (who the split was between, since rows with a zero share are not kept).

@@ -1,0 +1,95 @@
+import { deserialize, recordPayment } from '@hisabna/app-core';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { STATE_KEY } from '../src/store';
+import { doubleTap } from './helpers/double-tap';
+import { pressKeys } from './helpers/expense';
+import { GROUP_ID, ME, SARA, save, villa14 } from './helpers/settle';
+
+const EDIT = (id: string) => `/groups/${GROUP_ID}/expense/edit?entryId=${id}`;
+const stored = async () => deserialize((await AsyncStorage.getItem(STATE_KEY)) ?? '');
+const karahi = async () => (await stored()).entries.find((e) => e.id === 'karahi');
+
+async function retype(amount: string[]) {
+  for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByLabelText('Delete'));
+  await pressKeys(amount);
+}
+
+beforeEach(async () => {
+  await AsyncStorage.clear();
+});
+
+test('Edit on the detail screen opens this expense in the edit form', async () => {
+  await save(villa14());
+  await renderRouter('./app', { initialUrl: `/groups/${GROUP_ID}/entries/karahi` });
+  await fireEvent.press(await screen.findByLabelText('Edit'));
+  expect(screen).toHavePathname(`/groups/${GROUP_ID}/expense/edit`);
+  expect(screen).toHaveSearchParams({ groupId: GROUP_ID, entryId: 'karahi' });
+  expect(await screen.findByText('Edit expense')).toBeTruthy();
+});
+
+test('shows the expense prefilled; Save changes stays off until something changes', async () => {
+  await save(villa14());
+  await renderRouter('./app', { initialUrl: EDIT('karahi') });
+  expect(await screen.findByText('Edit expense')).toBeTruthy();
+  expect(screen.getByLabelText('Amount, QAR 100.00')).toBeTruthy();
+  expect(screen.getByLabelText('Description').props.value).toBe('Karahi dinner');
+  expect(screen.getByRole('button', { name: 'Paid by You' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Split equally · 3 people' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  expect(screen.queryByText('What will change')).toBeNull();
+});
+
+test('a new amount shows what will change; Save writes one edit and opens the detail', async () => {
+  await save(villa14());
+  await renderRouter('./app', { initialUrl: EDIT('karahi') });
+  await screen.findByText('Edit expense');
+  await retype(['1', '2', '0']);
+  expect(screen.getByText('What will change')).toBeTruthy();
+  expect(screen.getByText('Sara owes QAR 33.33')).toBeTruthy();
+  expect(screen.getByText('Sara owes QAR 40.00')).toBeTruthy();
+  expect(screen.getByText('You paid QAR 120.00 and owe QAR 40.00')).toBeTruthy();
+  await doubleTap(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() => expect(screen).toHavePathname(`/groups/${GROUP_ID}/entries/karahi`));
+  expect(await screen.findByText('You changed the amount QAR 100.00 → QAR 120.00')).toBeTruthy();
+  const e = await karahi();
+  expect(e?.total).toBe(12000n);
+  expect(e?.history?.filter((h) => h.kind === 'edited')).toHaveLength(1);
+});
+
+test('choosing a new payer keeps the edit draft', async () => {
+  await save(villa14());
+  await renderRouter('./app', { initialUrl: EDIT('karahi') });
+  await screen.findByText('Edit expense');
+  await fireEvent.changeText(screen.getByLabelText('Description'), 'Karahi');
+  await fireEvent.press(screen.getByRole('button', { name: 'Paid by You' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Sara' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  expect(await screen.findByText('Edit expense')).toBeTruthy();
+  expect(screen.getByLabelText('Description').props.value).toBe('Karahi');
+  expect(screen.getByRole('button', { name: 'Paid by Sara' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+});
+
+test('Close discards the edit', async () => {
+  await save(villa14());
+  await renderRouter('./app', { initialUrl: EDIT('karahi') });
+  await screen.findByText('Edit expense');
+  await retype(['5']);
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen).toHavePathname(`/groups/${GROUP_ID}/entries/karahi`));
+  expect((await karahi())?.total).toBe(10000n);
+});
+
+test('an unknown entry cannot be edited', async () => {
+  await save(villa14());
+  await renderRouter('./app', { initialUrl: EDIT('nope') });
+  expect(await screen.findByText('This entry no longer exists.')).toBeTruthy();
+});
+
+test('a payment cannot be edited', async () => {
+  const s = recordPayment(villa14(), { groupId: GROUP_ID, from: SARA, to: ME, amountText: '10', method: 'cash' }, 'p1', 50, '2026-12-03');
+  await save(s);
+  await renderRouter('./app', { initialUrl: EDIT('p1') });
+  expect(await screen.findByText('Only expenses that are not deleted can be edited.')).toBeTruthy();
+});
