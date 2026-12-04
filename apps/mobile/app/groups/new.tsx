@@ -10,16 +10,18 @@ import { Avatar } from '@/ui/Avatar';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
+import type { IconName } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
+import { SectionLabel } from '@/ui/SectionLabel';
 import { TextField } from '@/ui/TextField';
 import { TopBar } from '@/ui/TopBar';
 
 const NAME_MAX = 50;
-const TYPES: { value: GroupType; label: string }[] = [
-  { value: 'home', label: 'Home' },
-  { value: 'trip', label: 'Trip' },
-  { value: 'couple', label: 'Couple' },
-  { value: 'other', label: 'Other' },
+const TYPES: { value: GroupType; label: string; icon: IconName }[] = [
+  { value: 'home', label: 'Home', icon: 'home' },
+  { value: 'trip', label: 'Trip', icon: 'map' },
+  { value: 'couple', label: 'Couple', icon: 'heart' },
+  { value: 'other', label: 'Other', icon: 'grid' },
 ];
 
 /** Code points, so an emoji counts as one character (as app-core counts). */
@@ -72,28 +74,40 @@ export default function NewGroupScreen() {
           }}
           error={tooLong ? `Use ${NAME_MAX} characters or fewer.` : null}
         />
-        <Text style={styles.label}>Type</Text>
+        <SectionLabel text="Type" header={false} />
         <View style={styles.chips}>
           {TYPES.map((t) => (
-            <Chip key={t.value} label={t.label} selected={t.value === groupType} onPress={() => setGroupType(t.value)} />
+            <Chip
+              key={t.value}
+              label={t.label}
+              icon={t.icon}
+              selected={t.value === groupType}
+              onPress={() => setGroupType(t.value)}
+            />
           ))}
         </View>
-        <Text style={styles.label}>Currency</Text>
-        <View style={styles.chips}>
+        <SectionLabel text="Currency" header={false} />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.row}
+          style={styles.bleed}
+        >
           {PROFILE_CURRENCIES.map((code) => (
             <Chip key={code} label={code} selected={code === currency} onPress={() => setCurrency(code)} />
           ))}
-        </View>
-        <Text style={styles.label}>Members</Text>
+        </ScrollView>
+        <SectionLabel text="Members" header={false} />
         <View style={styles.member}>
-          <Avatar name={state.profile?.name ?? 'You'} />
+          <Avatar name={state.profile?.name ?? 'You'} me />
           <Text style={styles.memberName}>You</Text>
           <Text style={styles.pill}>Owner</Text>
         </View>
         {error ? <Banner tone="error" text={error} /> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Create group" onPress={onCreate} disabled={!canCreate} />
+        <Button label="Create group" feedback="success" onPress={onCreate} disabled={!canCreate} />
       </View>
     </Screen>
   );
@@ -101,8 +115,10 @@ export default function NewGroupScreen() {
 
 const styles = StyleSheet.create({
   body: { padding: space['space-4'], gap: space['space-4'] },
-  label: { ...type.label, color: colors['text-muted'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['space-2'] },
+  // The currency row scrolls edge to edge, so it lines up with the page padding but is not clipped by it.
+  bleed: { marginHorizontal: -space['space-4'] },
+  row: { flexDirection: 'row', gap: space['space-2'], paddingHorizontal: space['space-4'] },
   member: { flexDirection: 'row', alignItems: 'center', gap: space['space-3'] },
   memberName: { ...type.body, color: colors.text, flex: 1 },
   pill: {

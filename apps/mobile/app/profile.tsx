@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { deviceDefaults, newId, PROFILE_CURRENCIES } from '@/env';
+import { FadeIn, Pop } from '@/motion';
 import { useStore } from '@/store';
 import { colors, space, type } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
@@ -11,6 +12,7 @@ import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { Screen } from '@/ui/Screen';
+import { SectionLabel } from '@/ui/SectionLabel';
 import { TextField } from '@/ui/TextField';
 
 const NAME_MAX = 40;
@@ -45,12 +47,16 @@ export default function ProfileScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={styles.heading}>
-          What should we call you?
-        </Text>
-        <Text style={styles.sub}>Friends in your groups see this name.</Text>
+        <FadeIn>
+          <Text accessibilityRole="header" style={styles.heading}>
+            What should we call you?
+          </Text>
+          <Text style={styles.sub}>Friends in your groups see this name.</Text>
+        </FadeIn>
         <View style={styles.avatar}>
-          <Avatar name={name} />
+          <Pop value={[...name.trim()][0] ?? ''}>
+            <Avatar name={name} me size="lg" />
+          </Pop>
         </View>
         <TextField
           label="Name"
@@ -61,7 +67,7 @@ export default function ProfileScreen() {
           }}
           error={tooLong ? `Use ${NAME_MAX} characters or fewer.` : null}
         />
-        <Text style={styles.label}>Currency for new groups</Text>
+        <SectionLabel text="Currency for new groups" header={false} />
         <View style={styles.chips}>
           {PROFILE_CURRENCIES.map((code) => (
             <Chip key={code} label={code} selected={code === currency} onPress={() => setCurrency(code)} />
@@ -71,7 +77,7 @@ export default function ProfileScreen() {
         {error ? <Banner tone="error" text={error} /> : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Continue" onPress={onContinue} disabled={!canContinue} />
+        <Button label="Continue" feedback="success" onPress={onContinue} disabled={!canContinue} />
       </View>
     </Screen>
   );
@@ -79,10 +85,9 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   body: { padding: space['space-4'], gap: space['space-4'] },
-  heading: { ...type['display-l'], color: colors.text, marginTop: space['space-6'] },
+  heading: { ...type['display-l'], color: colors.text, marginTop: space['space-6'], marginBottom: space['space-2'] },
   sub: { ...type.body, color: colors['text-muted'] },
-  avatar: { alignItems: 'center' },
-  label: { ...type.label, color: colors['text-muted'] },
+  avatar: { alignItems: 'center', paddingVertical: space['space-2'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['space-2'] },
   caption: { ...type['body-sm'], color: colors['text-muted'] },
   footer: { padding: space['space-4'] },
