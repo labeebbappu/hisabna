@@ -1,6 +1,7 @@
 import { isCurrencyCode } from '@hisabna/money';
 import type { EntryShare } from '@hisabna/ledger';
 import { AppError } from './errors.js';
+import { isE164 } from './phone.js';
 import type { AppState, Entry, Group, Member, Profile } from './types.js';
 
 const BIGINT_TEXT = /^-?\d+$/;
@@ -32,6 +33,12 @@ function str(x: unknown): string {
 function num(x: unknown): number {
   if (typeof x !== 'number' || !Number.isFinite(x)) bad();
   return x;
+}
+
+function e164(x: unknown): string {
+  const s = str(x);
+  if (!isE164(s)) bad();
+  return s;
 }
 
 function bool(x: unknown): boolean {
@@ -70,6 +77,7 @@ function readMember(x: unknown): Member {
     isOwner: bool(o.isOwner),
     isPlaceholder: bool(o.isPlaceholder),
     joinedAt: num(o.joinedAt),
+    ...(o.phone === undefined ? {} : { phone: e164(o.phone) }),
   };
 }
 

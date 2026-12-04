@@ -4,6 +4,7 @@ import {
   createGroup,
   emptyState,
   getGroup,
+  normalizePhone,
   removeMember,
   setProfile,
 } from '../src/index.js';
@@ -156,6 +157,35 @@ describe('addMember', () => {
 
   it('throws UNKNOWN_GROUP for a missing group', () => {
     expectAppError(() => addMember(withGroup(), 'nope', 'Sara', 'p2', 2000), 'UNKNOWN_GROUP');
+  });
+
+  it('saves an E.164 phone with the member', () => {
+    const s = addMember(withGroup(), 'g1', 'Sara', 'p2', 2000, '+97455551234');
+    expect(getGroup(s, 'g1').members[1]?.phone).toBe('+97455551234');
+  });
+
+  it('stores no phone key when none is given', () => {
+    const s = addMember(withGroup(), 'g1', 'Sara', 'p2', 2000);
+    expect('phone' in (getGroup(s, 'g1').members[1] ?? {})).toBe(false);
+  });
+
+  it('rejects a phone that is not E.164', () => {
+    expectAppError(() => addMember(withGroup(), 'g1', 'Sara', 'p2', 2000, '5555 1234'), 'BAD_PHONE');
+  });
+
+  it('rejects a number already in the group, however it was written', () => {
+    const s = addMember(withGroup(), 'g1', 'Sara', 'p2', 2000, normalizePhone('+974 5555 1234', 'QA'));
+    const err = expectAppError(
+      () => addMember(s, 'g1', 'Sara K', 'p3', 3000, normalizePhone('00974 5555-1234', 'QA')),
+      'DUPLICATE_PHONE',
+    );
+    expect(err.message).toBe('Sara already has this number in this group.');
+  });
+
+  it('allows the number again after that member is removed', () => {
+    let s = addMember(withGroup(), 'g1', 'Sara', 'p2', 2000, '+97455551234');
+    s = removeMember(s, 'g1', 'p2');
+    expect(() => addMember(s, 'g1', 'Sara', 'p3', 3000, '+97455551234')).not.toThrow();
   });
 });
 
