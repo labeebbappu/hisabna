@@ -116,12 +116,13 @@ export default function MembersScreen() {
     setDenied(false);
     setAddError(null);
     adding.current = false;
-    // A contact without a name leaves whatever is typed, so the user can name them.
-    if (contactName) setName(contactName);
+    // A pick replaces the whole draft, name and number together, so nothing of an earlier pick can stay
+    // paired with this person (a contact without a name leaves the name empty for the user to type).
+    setName(contactName);
+    setPhone(null);
     const [only] = phones;
     if (phones.length > 1) setChoices(phones);
     else if (only) takeNumber(only.number);
-    else setPhone(null);
   }
 
   function readable(raw: string): string {

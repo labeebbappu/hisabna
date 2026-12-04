@@ -218,3 +218,21 @@ test('the same number twice shows the duplicate message', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
   expect(await screen.findByText('Sara already has this number in this group.')).toBeTruthy();
 });
+
+test('cancelling Which number? drops the previous pick\'s number', async () => {
+  await openEmpty();
+  await choose(picked('Sara', '5555 1234'));
+  await choose(picked('Ali', '6666 0000', '+974 4444 9876'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel', hidden: false }));
+  expect(screen.getByLabelText('Name')).toHaveDisplayValue('Ali');
+  expect(screen.queryByText(/· from contacts$/)).toBeNull();
+});
+
+test('a second pick replaces the first pick\'s name and number', async () => {
+  await openEmpty();
+  await choose(picked('Sara', '5555 1234'));
+  await choose(picked('', '6666 0000'));
+  expect(screen.getByLabelText('Name')).toHaveDisplayValue('');
+  expect(screen.getByText('+974 6666 0000 · from contacts')).toBeTruthy();
+  expect(screen.queryByText('+974 5555 1234 · from contacts')).toBeNull();
+});
