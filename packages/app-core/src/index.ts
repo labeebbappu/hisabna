@@ -24,6 +24,8 @@ export { deleteEntry, deletedEntries, getEntry, liveEntries, restoreEntry } from
 export { applyKey } from './keypad.js';
 export type { Key } from './keypad.js';
 export { addExpense, checkDraft, newDraft, switchSplitMethod } from './draft.js';
+export { editChanges, editExpense, editPreview, entryDraft, paidByText, splitText } from './edit.js';
+export { shareSentence } from './detail.js';
 export type { DraftCheck, ExpenseDraft, PaidBy, SplitInput } from './draft.js';
 export { debtLine, entryLine, groupNets, groupTransfers, homeSummary, myStatus } from './balances.js';
 export type { EntryLine, GroupCard } from './balances.js';
