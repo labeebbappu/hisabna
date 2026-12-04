@@ -6,6 +6,9 @@ import { PERSISTENCE_ERROR, StoreProvider, useStore } from '@/store';
 import { colors, space } from '@/theme';
 import { Banner } from '@/ui/Banner';
 
+/** Screens that start something new (New group, Add expense) slide up like a sheet and swipe down to close. */
+const SHEET = { animation: 'slide_from_bottom', gestureDirection: 'vertical' } as const;
+
 /**
  * Until a profile exists only /profile can be shown: Stack.Protected sends every other route there.
  * Nothing renders until the saved state has loaded, so the guard never flickers.
@@ -21,15 +24,17 @@ function RootStack() {
           <Banner tone="error" text={PERSISTENCE_ERROR} />
         </SafeAreaView>
       )}
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}
+      >
         <Stack.Protected guard={hasProfile}>
           <Stack.Screen name="index" />
-          <Stack.Screen name="groups/new" />
+          <Stack.Screen name="groups/new" options={SHEET} />
           <Stack.Screen name="groups/[groupId]/index" />
           <Stack.Screen name="groups/[groupId]/members" />
           <Stack.Screen name="groups/[groupId]/balances" />
           <Stack.Screen name="groups/[groupId]/settle" />
-          <Stack.Screen name="groups/[groupId]/expense" />
+          <Stack.Screen name="groups/[groupId]/expense" options={SHEET} />
         </Stack.Protected>
         <Stack.Screen name="profile" />
       </Stack>
