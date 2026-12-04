@@ -14,6 +14,13 @@ describe('normalizePhone', () => {
     expect(normalizePhone('00974 5555-1234', 'QA')).toBe('+97455551234');
     expect(normalizePhone('(5555) 1234', 'QA')).toBe('+97455551234');
   });
+  it('drops a (0) written after the country code', () =>
+    expect(normalizePhone('+974 (0) 5555 1234', 'QA')).toBe('+97455551234'));
+  it('ignores direction marks copied with a number', () =>
+    expect(normalizePhone('\u200E00974 5555 1234', 'US')).toBe('+97455551234'));
+  it('rejects a number too long for its country', () => {
+    expectAppError(() => normalizePhone('+974 5555 12345', 'QA'), 'BAD_PHONE');
+  });
   it('reads Arabic-Indic digits', () => expect(normalizePhone('+٩٧٤ ٥٥٥٥ ١٢٣٤', 'QA')).toBe('+97455551234'));
   it('rejects text that is not a number', () => {
     const err = expectAppError(() => normalizePhone('call me', 'QA'), 'BAD_PHONE');

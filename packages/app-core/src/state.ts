@@ -66,8 +66,10 @@ export function createGroup(
   return { ...s, groups: [...s.groups, group] };
 }
 
-/** Add a placeholder member: someone who has not joined yet but can be split with. */
-/** Add a placeholder. `phone`, when given, must already be E.164 (see normalizePhone). */
+/**
+ * Add a placeholder member: someone who has not joined yet but can be split with.
+ * `phone`, when given, must already be E.164 (see normalizePhone).
+ */
 export function addMember(
   s: AppState,
   groupId: string,

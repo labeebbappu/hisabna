@@ -6,9 +6,23 @@ const FALLBACK_REGION: CountryCode = 'QA';
 
 const BAD_PHONE_MESSAGE = "This phone number can't be read. Check it in your contacts.";
 
-/** Arabic-Indic (٠–٩) and Eastern Arabic-Indic (۰–۹) digits to ASCII, as contacts may store either. */
-function asciiDigits(raw: string): string {
-  return raw.replace(/[٠-٩۰-۹]/g, (d) => String((d.codePointAt(0) ?? 0) & 0xf));
+/** Direction marks that contacts and copied text often carry around numbers (LRM, RLM, embeddings, isolates). */
+const DIRECTION_MARKS = /[‎‏‪-‮⁦-⁩]/g;
+
+/** Arabic-Indic (٠–٩) and Eastern Arabic-Indic (۰–۹) digits, as contacts may store either. */
+const ARABIC_DIGITS = /[٠-٩۰-۹]/g;
+
+/**
+ * Text the phone library can read: no direction marks, ASCII digits, a leading 00 as +,
+ * and no "(0)" after the country code (`+974 (0) 5555 1234`).
+ */
+function clean(raw: string): string {
+  return raw
+    .replace(DIRECTION_MARKS, '')
+    .replace(ARABIC_DIGITS, (d) => String((d.codePointAt(0) ?? 0) & 0xf))
+    .trim()
+    .replace(/^00/, '+')
+    .replace(/^(\+\d{1,3})\s*\(0\)/, '$1');
 }
 
 function regionOf(region: string | null): CountryCode {
@@ -25,9 +39,9 @@ export function badPhone(): AppError {
  * (Qatar when the region is missing or unknown). Throws AppError('BAD_PHONE') when it can't be read.
  */
 export function normalizePhone(raw: string, region: string | null): string {
-  const text = asciiDigits(raw).trim().replace(/^00/, '+');
-  const parsed = parsePhoneNumberFromString(text, regionOf(region));
-  if (!parsed?.isPossible()) throw badPhone();
+  const parsed = parsePhoneNumberFromString(clean(raw), regionOf(region));
+  // Valid, not just possible: a wrong length or an impossible prefix would save digits that reach nobody.
+  if (!parsed?.isValid()) throw badPhone();
   return parsed.number;
 }
 

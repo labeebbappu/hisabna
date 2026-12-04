@@ -236,3 +236,39 @@ test('a second pick replaces the first pick\'s name and number', async () => {
   expect(screen.getByText('+974 6666 0000 · from contacts')).toBeTruthy();
   expect(screen.queryByText('+974 5555 1234 · from contacts')).toBeNull();
 });
+
+test('typing a different person drops the picked number', async () => {
+  const field = await openEmpty();
+  await choose(picked('Sara', '5555 1234'));
+  await fireEvent.changeText(field, '');
+  await fireEvent.changeText(field, 'Omar');
+  expect(screen.queryByText(/· from contacts$/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  await screen.findByText("Hasn't joined yet");
+  const omar = (await saved())?.groups[0]?.members.find((m) => m.name === 'Omar');
+  expect(omar && 'phone' in omar).toBe(false);
+});
+
+test('an unreadable number is explained in its own place, not as a name error', async () => {
+  await openEmpty();
+  await choose(picked('Bob', '12'));
+  expect(screen.getByText("This phone number can't be read. Check it in your contacts.")).toBeTruthy();
+  expect(screen.getByLabelText('Name').props.accessibilityHint).toBeUndefined();
+});
+
+test('Remove number also clears the duplicate message', async () => {
+  const base = createGroup(withProfile(), { name: 'Villa 14 flatmates', type: 'home', currency: 'QAR' }, VILLA, 1);
+  await open(addMember(base, VILLA, 'Sara', 'sara', 2, '+97455551234'));
+  await choose(picked('Sara K', '5555 1234'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  await screen.findByText('Sara already has this number in this group.');
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove number' }));
+  expect(screen.queryByText('Sara already has this number in this group.')).toBeNull();
+});
+
+test('the same number written two ways is offered once', async () => {
+  await openEmpty();
+  await choose(picked('Sara', '5555 1234', '+974 5555 1234'));
+  expect(screen.queryByText('Which number?')).toBeNull();
+  expect(screen.getByText('+974 5555 1234 · from contacts')).toBeTruthy();
+});

@@ -53,6 +53,10 @@ export default function MembersScreen() {
   // A picked contact's numbers while the user chooses one of several.
   const [choices, setChoices] = useState<PickedContact['phones'] | null>(null);
   const [denied, setDenied] = useState(false);
+  // The name the picked contact came with, so retyping a different person drops their number.
+  const [pickedName, setPickedName] = useState('');
+  // Why a picked number was not kept. Shown where the number would be, not as a name error.
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   // Set from an Add press until the name changes, so a double tap adds the name once.
   const adding = useRef(false);
   // Set while the contact picker is open, so a double tap opens it once.
@@ -86,6 +90,7 @@ export default function MembersScreen() {
     haptic.success();
     setName('');
     setPhone(null);
+    setPhoneError(null);
     setAddError(null);
     setRemoveError(null);
   }
@@ -98,8 +103,31 @@ export default function MembersScreen() {
     } catch (e) {
       if (!(e instanceof AppError)) throw e;
       setPhone(null);
-      setAddError(e.message);
+      setPhoneError(e.message);
     }
+  }
+
+  /** The picked number belongs to the picked person: keep it only while the name still looks like them. */
+  function stillPicked(typed: string): boolean {
+    const a = typed.trim().toLowerCase();
+    const b = pickedName.trim().toLowerCase();
+    return a.length > 0 && (b === '' || b.startsWith(a) || a.startsWith(b));
+  }
+
+  /** A contact's numbers, each written once (the same number stored in two formats is one choice). */
+  function distinct(phones: PickedContact['phones']): PickedContact['phones'] {
+    const seen = new Set<string>();
+    return phones.filter((p) => {
+      let key = p.number;
+      try {
+        key = normalizePhone(p.number, deviceRegion());
+      } catch {
+        // An unreadable number stays as written, so the user still sees it and gets the reason.
+      }
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }
 
   async function onChooseContact() {
@@ -112,9 +140,12 @@ export default function MembersScreen() {
       setDenied(true);
       return;
     }
-    const { name: contactName, phones } = result.contact;
+    const { name: contactName } = result.contact;
+    const phones = distinct(result.contact.phones);
     setDenied(false);
     setAddError(null);
+    setPhoneError(null);
+    setPickedName(contactName);
     adding.current = false;
     // A pick replaces the whole draft, name and number together, so nothing of an earlier pick can stay
     // paired with this person (a contact without a name leaves the name empty for the user to type).
@@ -160,6 +191,10 @@ export default function MembersScreen() {
                 adding.current = false;
                 setName(t);
                 setAddError(null);
+                if (phone && !stillPicked(t)) {
+                  animateNextLayout();
+                  setPhone(null);
+                }
               }}
               error={addError}
               onSubmitEditing={onAdd}
@@ -182,11 +217,20 @@ export default function MembersScreen() {
                 haptic.tap();
                 animateNextLayout();
                 setPhone(null);
+                setAddError(null);
               }}
               style={(pressed) => [styles.remove, pressed && styles.pressed]}
             >
               <Icon name="x" size={18} color={colors['text-muted']} />
             </PressScale>
+          </View>
+        ) : null}
+        {phoneError ? (
+          <View style={styles.phoneRow}>
+            <Icon name="alert-triangle" size={16} color={colors.owe} />
+            <Text accessibilityLiveRegion="polite" style={styles.phoneError}>
+              {phoneError}
+            </Text>
           </View>
         ) : null}
         <Button label="Choose from contacts" variant="secondary" icon="book-open" onPress={onChooseContact} />
@@ -257,6 +301,7 @@ const styles = StyleSheet.create({
   helper: { ...type['body-sm'], color: colors['text-muted'] },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: space['space-2'], marginTop: -space['space-2'] },
   phoneText: { ...type['body-sm'], color: colors.text, flex: 1, fontVariant: ['tabular-nums'] },
+  phoneError: { ...type['body-sm'], color: colors.owe, flex: 1 },
   member: { minHeight: TAP_MIN, flexDirection: 'row', alignItems: 'center', gap: space['space-3'] },
   memberText: { flex: 1 },
   memberName: { ...type.body, fontWeight: '600', color: colors.text },
