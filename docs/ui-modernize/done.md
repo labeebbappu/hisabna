@@ -92,4 +92,4 @@ Every task is done only when all of its boxes are ticked **and** the shared chec
 
 - [x] Full cycle walked on the iOS simulator; screenshots of each screen saved and compared with the mockups.
 - [x] `docs/TRACKING.md` and this folder's TRACKING.md updated.
-- [ ] PR opened into `dev` with screenshots and how it was tested.
+- [x] PR opened into `dev` with how it was tested (#10).

@@ -20,7 +20,7 @@ no change to money logic in `app-core`.
 | 9 | Record a payment: hero amount, success feedback | done | 208bb15 |
 | 10 | Profile, New group, Add members: chips, member rows, add on Return | done | 4f39209 |
 | 11 | Navigation: sheet-style slide up for New group and Add expense | done | 2f38093 |
-| 12 | Verify: checks, simulator walkthrough, screenshots, tracking, PR | done, PR open | 0259e0b |
+| 12 | Verify: checks, simulator walkthrough, screenshots, tracking, PR | done, PR #10 | 0259e0b |
 
 ## Decisions made while building
 
