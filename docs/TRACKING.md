@@ -71,15 +71,15 @@ Open product questions:
 
 Owed:
 - Manual device walkthrough of the cycle, plus a kill/reopen persistence check.
-- Watch for double SafeAreaView padding and missing KeyboardAvoidingView on the Paid by / Split amount fields.
+- Watch for double SafeAreaView padding. (Missing KeyboardAvoidingView: fixed in the UI modernisation, every Screen is keyboard-aware.)
 
 Deferred follow-ups:
 - Discard-expense confirm on Close (screen 06).
 - Persistence banner for the `blocked` state says "keep the app open"; restarting is the real fix.
 - Overpay warning uses the error-tone Banner; it needs a warning tone.
 - Rounding-note wording when 1 unit is left over ("first people … 0.01 each").
-- Duplicated UI helpers (length, close/back, pill style, CreateIcon, membersInOrder): move to src/ui and app-core.
-- Members Add has no onSubmitEditing; removeError is not cleared on typing.
+- Duplicated UI helpers (length, close/back, pill style, membersInOrder): move to src/ui and app-core. (CreateIcon is gone: the top bar exports `TopBarButton`.)
+- Members: removeError is not cleared on typing. (Add on Return: done in the UI modernisation.)
 - Balances transfer card: accessibilityLabel on a non-accessible View.
 - lightningcss-* licence prefix is broad.
 - app.json template leftovers; icon attribution before any store build.
@@ -95,3 +95,11 @@ Data-model naming map (app-core local store → docs/data-model.md, for the late
 - `Member.isPlaceholder` vs `Participant.kind`.
 - No `join_seq`.
 - State is version 1, so a migration is possible.
+
+# UI modernisation
+
+Branch: `feat/ui-modernize`. Tracking: `docs/ui-modernize/TRACKING.md`; definition of done: `docs/ui-modernize/done.md`.
+Restyle and motion for the 10 built screens, matched to the mockups: Feather icons, filled chips, hero amounts
+coloured by direction, avatar rows, drawn checks, keyboard-aware screens, press scale, fade-ins, amount pops,
+a settled-up moment, sheet transitions and haptics. Reduce motion is respected. No copy or money-logic changes.
+Status: all 12 tasks done; PR into `dev` open.

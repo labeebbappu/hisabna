@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { type ReturnKeyTypeOptions, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, radius, space, TAP_MIN, type } from '../theme';
 
 export function TextField({
@@ -7,13 +8,18 @@ export function TextField({
   onChangeText,
   error,
   maxLength,
+  onSubmitEditing,
+  returnKeyType,
 }: {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
   error?: string | null;
   maxLength?: number;
+  onSubmitEditing?: () => void;
+  returnKeyType?: ReturnKeyTypeOptions;
 }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.root}>
       <Text style={styles.label}>{label}</Text>
@@ -23,9 +29,15 @@ export function TextField({
         value={value}
         onChangeText={onChangeText}
         maxLength={maxLength}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onSubmitEditing={onSubmitEditing}
+        returnKeyType={returnKeyType}
+        // Return runs onSubmitEditing; keep the keyboard up when it does (adding several names in a row).
+        submitBehavior={onSubmitEditing ? 'submit' : 'blurAndSubmit'}
         placeholderTextColor={colors['text-muted']}
         selectionColor={colors.accent}
-        style={[styles.input, error ? styles.inputError : null]}
+        style={[styles.input, focused && styles.inputFocused, error ? styles.inputError : null]}
       />
       {error ? (
         <Text accessibilityLiveRegion="polite" style={styles.error}>
@@ -41,14 +53,15 @@ const styles = StyleSheet.create({
   label: { ...type.label, color: colors['text-muted'] },
   input: {
     ...type.body,
-    minHeight: TAP_MIN + space['space-1'],
+    minHeight: TAP_MIN + space['space-3'],
     paddingHorizontal: space['space-4'],
-    borderRadius: radius['radius-sm'],
+    borderRadius: radius['radius-md'],
     borderWidth: 1,
     borderColor: colors['line-strong'],
     backgroundColor: colors.surface,
     color: colors.text,
   },
+  inputFocused: { borderColor: colors.accent },
   inputError: { borderColor: colors.owe, borderWidth: 2 },
   error: { ...type['body-sm'], color: colors.owe },
 });

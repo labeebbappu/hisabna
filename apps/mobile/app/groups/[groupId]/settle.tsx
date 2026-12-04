@@ -14,14 +14,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { newId, now, today } from '@/env';
+import { haptic } from '@/haptics';
 import { useStore } from '@/store';
-import { colors, space, type } from '@/theme';
+import { Pop } from '@/motion';
+import { colors, radius, space, type } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { type Key, NumberPad } from '@/ui/NumberPad';
 import { Screen } from '@/ui/Screen';
+import { SectionLabel } from '@/ui/SectionLabel';
 import { TopBar } from '@/ui/TopBar';
 
 const METHODS: { value: PaymentMethod; label: string }[] = [
@@ -64,7 +67,9 @@ export default function SettleScreen() {
   const currency = group.currency;
   const input: PaymentInput = { groupId: group.id, from, to, amountText, method };
   const check = checkPayment(state, input);
-  const payee = group.members.find((m) => m.id === to);
+  // The other person in the payment: who the user pays, or who pays the user.
+  const otherId = from === me ? to : from;
+  const other = group.members.find((m) => m.id === otherId);
   const heading = debtLine({ from, to, amount: check.owed }, group, me);
   const recordLabel = check.amount === null ? 'Record payment' : `Record payment of ${formatMoney(check.amount, currency)}`;
 
@@ -86,6 +91,7 @@ export default function SettleScreen() {
       }
       throw e;
     }
+    haptic.success();
     router.dismissTo(`/groups/${group.id}/balances`);
   };
 
@@ -94,31 +100,35 @@ export default function SettleScreen() {
       <TopBar title="Record a payment" onBack={back} />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.header}>
-          {payee ? <Avatar name={payee.name} /> : null}
+          {other ? <Avatar name={other.name} size="lg" /> : null}
           <Text style={styles.heading}>{heading}</Text>
           <View accessible accessibilityLabel={`Amount, ${currency} ${amountText || '0'}`} style={styles.amountRow}>
             <Text style={styles.currency}>{currency}</Text>
-            <Text style={styles.amount}>{amountText || '0'}</Text>
+            <Pop value={amountText}>
+              <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+                {amountText || '0'}
+              </Text>
+            </Pop>
           </View>
         </View>
 
-        <Text style={styles.label}>{from === me ? 'How did you pay?' : 'How was it paid?'}</Text>
-        <View style={styles.chips}>
+        <SectionLabel text={from === me ? 'How did you pay?' : 'How was it paid?'} header={false} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
           {METHODS.map((m) => (
             <Chip key={m.value} label={m.label} selected={method === m.value} onPress={() => setMethod(m.value)} />
           ))}
-        </View>
+        </ScrollView>
 
         <Banner tone="info" text="Hisabna doesn't move money. Pay in your bank app, then record it here." />
         {check.error ? <Banner tone="error" text={check.error} /> : null}
         {check.overpayWarning ? <Banner tone="error" text={check.overpayWarning} /> : null}
         {saveError ? <Banner tone="error" text={saveError} /> : null}
-
-        <NumberPad onKey={onKey} />
-
-        <Button label={recordLabel} disabled={!check.canRecord} onPress={onRecord} />
-        <Button label="Not yet" variant="ghost" onPress={back} />
       </ScrollView>
+      <NumberPad onKey={onKey} />
+      <View style={styles.footer}>
+        <Button label={recordLabel} disabled={!check.canRecord} onPress={onRecord} />
+        <Button label="Not yet" variant="outline" onPress={back} />
+      </View>
     </Screen>
   );
 }
@@ -126,10 +136,20 @@ export default function SettleScreen() {
 const styles = StyleSheet.create({
   body: { padding: space['space-4'], gap: space['space-3'] },
   header: { alignItems: 'center', gap: space['space-2'], paddingVertical: space['space-2'] },
-  heading: { ...type.title, color: colors.text },
-  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: space['space-2'] },
-  currency: { ...type.title, color: colors['text-muted'] },
-  amount: { ...type['display-l'], color: colors.text, fontVariant: ['tabular-nums'] },
-  label: { ...type.label, color: colors['text-muted'] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['space-2'] },
+  heading: { ...type.body, fontWeight: '600', color: colors['text-muted'] },
+  amountRow: { flexDirection: 'row', alignItems: 'center', gap: space['space-3'] },
+  currency: {
+    ...type.label,
+    color: colors.text,
+    paddingHorizontal: space['space-3'],
+    paddingVertical: space['space-2'],
+    borderRadius: radius['radius-pill'],
+    backgroundColor: colors['surface-high'],
+    overflow: 'hidden',
+  },
+  amount: { ...type['display-xl'], fontSize: 52, lineHeight: 60, color: colors.text, fontVariant: ['tabular-nums'] },
+  // The method row scrolls edge to edge, lined up with the page padding.
+  bleed: { marginHorizontal: -space['space-4'], flexGrow: 0 },
+  chips: { flexDirection: 'row', gap: space['space-2'], paddingHorizontal: space['space-4'] },
+  footer: { gap: space['space-2'], paddingHorizontal: space['space-4'], paddingBottom: space['space-4'] },
 });

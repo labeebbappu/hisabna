@@ -39,6 +39,19 @@ test('adding Sara lists her as not joined yet and saves her', async () => {
   expect((await saved())?.groups[0]?.members.map((m) => m.name)).toEqual(['Khalid', 'Sara']);
 });
 
+test('Return on the keyboard adds the name, and does nothing while the field is empty', async () => {
+  const field = await open(createGroup(withProfile(), { name: 'Villa 14 flatmates', type: 'home', currency: 'QAR' }, VILLA, 1));
+  await fireEvent(field, 'submitEditing');
+  expect(screen.queryByText("Hasn't joined yet")).toBeNull();
+
+  await fireEvent.changeText(field, 'Sara');
+  await fireEvent(field, 'submitEditing');
+
+  expect(await screen.findByText('Sara')).toBeTruthy();
+  expect(screen.getByLabelText('Name')).toHaveDisplayValue('');
+  expect((await saved())?.groups[0]?.members.map((m) => m.name)).toEqual(['Khalid', 'Sara']);
+});
+
 test('adding sara again shows the duplicate message', async () => {
   const field = await open();
   await fireEvent.changeText(field, 'sara');
