@@ -2,12 +2,13 @@ import { formatMoney, personName, switchSplitMethod } from '@hisabna/app-core';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AmountInput, membersInOrder, PersonRow, TotalFooter, useDraft } from '@/draft';
+import { AmountInput, membersInOrder, PersonAvatar, PersonRow, TotalFooter, useDraft } from '@/draft';
 import { colors, space, TAP_MIN, type } from '@/theme';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { Screen } from '@/ui/Screen';
+import { SectionLabel } from '@/ui/SectionLabel';
 import { TopBar } from '@/ui/TopBar';
 
 export default function SplitScreen() {
@@ -36,15 +37,15 @@ export default function SplitScreen() {
     const owed = new Map((check.split.preview ?? []).map((a) => [a.personId, a.owed]));
     body = (
       <>
-        <Text accessibilityRole="header" style={styles.section}>
-          Split between
-        </Text>
+        <SectionLabel text="Split between" />
         <View>
           {members.map((m) => {
             const amount = owed.get(m.id);
             return (
               <PersonRow
                 key={m.id}
+                group={group}
+                id={m.id}
                 role="checkbox"
                 name={personName(group, m.id, me)}
                 checked={split.included.includes(m.id)}
@@ -65,15 +66,18 @@ export default function SplitScreen() {
     body = (
       <>
         <Banner tone="info" text={help} />
-        <Text accessibilityRole="header" style={styles.section}>
-          Amount per person
-        </Text>
+        <SectionLabel text="Amount per person" />
         <View>
           {members.map((m) => {
             const name = personName(group, m.id, me);
             return (
               <View key={m.id} style={styles.row}>
-                <Text style={styles.name}>{name}</Text>
+                <View style={styles.who}>
+                  <PersonAvatar group={group} id={m.id} />
+                  <Text style={styles.name} numberOfLines={1}>
+                    {name}
+                  </Text>
+                </View>
                 <AmountInput
                   label={m.id === me ? 'You owe' : `${name} owes`}
                   currency={currency}
@@ -116,9 +120,9 @@ export default function SplitScreen() {
 const styles = StyleSheet.create({
   body: { padding: space['space-4'], gap: space['space-4'] },
   chips: { flexDirection: 'row', gap: space['space-2'] },
-  section: { ...type.label, color: colors['text-muted'] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: TAP_MIN + space['space-2'] },
-  name: { ...type.body, color: colors.text },
-  amount: { ...type.body, color: colors.text, fontVariant: ['tabular-nums'] },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space['space-3'] },
+  name: { ...type.body, fontWeight: '600', color: colors.text, flexShrink: 1 },
+  amount: { ...type.body, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] },
   footer: { paddingHorizontal: space['space-4'], paddingBottom: space['space-4'] },
 });

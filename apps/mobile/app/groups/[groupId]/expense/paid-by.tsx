@@ -1,12 +1,13 @@
 import { formatMoney, type PaidBy, personName } from '@hisabna/app-core';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { AmountInput, membersInOrder, PersonRow, TotalFooter, useDraft } from '@/draft';
-import { colors, space, type } from '@/theme';
+import { space } from '@/theme';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { Screen } from '@/ui/Screen';
+import { SectionLabel } from '@/ui/SectionLabel';
 import { TopBar } from '@/ui/TopBar';
 
 export default function PaidByScreen() {
@@ -54,14 +55,16 @@ export default function PaidByScreen() {
       <TopBar title="Paid by" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.chips}>
-          <Chip label="One person" selected={paidBy.mode === 'one'} onPress={toOne} />
-          <Chip label="Multiple people" selected={paidBy.mode === 'multiple'} onPress={toMultiple} />
+          <Chip label="One person" icon="user" selected={paidBy.mode === 'one'} onPress={toOne} />
+          <Chip label="Multiple people" icon="users" selected={paidBy.mode === 'multiple'} onPress={toMultiple} />
         </View>
         {paidBy.mode === 'one' ? (
           <View accessibilityRole="radiogroup">
             {members.map((m) => (
               <PersonRow
                 key={m.id}
+                group={group}
+                id={m.id}
                 role="radio"
                 name={personName(group, m.id, me)}
                 checked={paidBy.personId === m.id}
@@ -72,9 +75,7 @@ export default function PaidByScreen() {
         ) : (
           <>
             <Banner tone="info" text={help} />
-            <Text accessibilityRole="header" style={styles.section}>
-              Who paid
-            </Text>
+            <SectionLabel text="Who paid" />
             <View>
               {members.map((m) => {
                 const name = personName(group, m.id, me);
@@ -82,6 +83,8 @@ export default function PaidByScreen() {
                 return (
                   <PersonRow
                     key={m.id}
+                    group={group}
+                    id={m.id}
                     role="checkbox"
                     name={name}
                     checked={ticked}
@@ -121,6 +124,5 @@ export default function PaidByScreen() {
 const styles = StyleSheet.create({
   body: { padding: space['space-4'], gap: space['space-4'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['space-2'] },
-  section: { ...type.label, color: colors['text-muted'] },
   footer: { paddingHorizontal: space['space-4'], paddingBottom: space['space-4'] },
 });
