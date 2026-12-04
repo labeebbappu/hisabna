@@ -40,8 +40,9 @@ async function load(storage: Storage): Promise<AppState> {
     return deserialize(text);
   } catch (e) {
     if (!(e instanceof AppError && e.code === 'BAD_STATE')) throw e;
-    await storage.setItem(UNREADABLE_KEY, text);
-    console.warn(`Saved state could not be read; kept it under ${UNREADABLE_KEY} and started empty.`);
+    // Keep only the first unreadable copy: it is the guest's original data, which a later copy would overwrite.
+    if ((await storage.getItem(UNREADABLE_KEY)) === null) await storage.setItem(UNREADABLE_KEY, text);
+    console.warn(`Saved state could not be read; kept a copy under ${UNREADABLE_KEY} and started empty.`);
     return emptyState();
   }
 }

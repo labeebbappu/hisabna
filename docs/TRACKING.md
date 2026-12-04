@@ -67,6 +67,7 @@ Open product questions:
 - A new group with no entries reads "Settled up" on its Home card.
 - Unreadable saved state recovers silently to first-run Profile.
 - Sign in and Enter code mockups need a redraw for email auth.
+- Group "Your balance" card when You have several debts in the group: how to summarise them is a product call, left as is.
 
 Owed:
 - Manual device walkthrough of the cycle, plus a kill/reopen persistence check.

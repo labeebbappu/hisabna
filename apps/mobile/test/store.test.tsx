@@ -1,4 +1,4 @@
-import { emptyState, setProfile, type AppState } from '@hisabna/app-core';
+import { createGroup, emptyState, serialize, setProfile, type AppState } from '@hisabna/app-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -152,4 +152,29 @@ test('persistence is failed when setItem rejects, and back to ok after a later s
   });
   await waitFor(() => expect(seen.current?.persistence).toBe('ok'));
   expect(storage.data.get(STATE_KEY)).toContain('Labeeb B');
+});
+
+test('a second unreadable load keeps the first backup', async () => {
+  const storage = memoryStorage([
+    [STATE_KEY, '{bad-second'],
+    [UNREADABLE_KEY, '{bad-first'],
+  ]);
+  const seen = await mountWith(storage);
+  expect(seen.current?.state).toEqual<AppState>(emptyState());
+  expect(seen.current?.persistence).toBe('ok');
+  expect(storage.data.get(UNREADABLE_KEY)).toBe('{bad-first');
+  expect(storage.setItem).not.toHaveBeenCalledWith(UNREADABLE_KEY, expect.anything());
+});
+
+test('saved state naming someone outside the group is kept aside and the app starts empty', async () => {
+  let s = setProfile(emptyState(), profile);
+  s = createGroup(s, { name: 'Flat', type: 'home', currency: 'QAR' }, 'g1', 1000);
+  const text = serialize(s).replace(
+    '"entries":[]',
+    '"entries":[{"id":"e1","groupId":"g1","kind":"payment","from":"ghost","to":"me","method":"cash","total":"100","date":"2026-12-03","createdAt":2000,"shares":[{"personId":"ghost","paid":"100","owed":"0"},{"personId":"me","paid":"0","owed":"100"}]}]',
+  );
+  const storage = memoryStorage([[STATE_KEY, text]]);
+  const seen = await mountWith(storage);
+  expect(seen.current?.state).toEqual<AppState>(emptyState());
+  expect(storage.data.get(UNREADABLE_KEY)).toBe(text);
 });
