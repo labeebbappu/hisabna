@@ -111,22 +111,22 @@ export default function SettleScreen() {
         </View>
 
         <SectionLabel text={from === me ? 'How did you pay?' : 'How was it paid?'} header={false} />
-        <View style={styles.chips}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
           {METHODS.map((m) => (
             <Chip key={m.value} label={m.label} selected={method === m.value} onPress={() => setMethod(m.value)} />
           ))}
-        </View>
+        </ScrollView>
 
         <Banner tone="info" text="Hisabna doesn't move money. Pay in your bank app, then record it here." />
         {check.error ? <Banner tone="error" text={check.error} /> : null}
         {check.overpayWarning ? <Banner tone="error" text={check.overpayWarning} /> : null}
         {saveError ? <Banner tone="error" text={saveError} /> : null}
-
-        <NumberPad onKey={onKey} />
-
+      </ScrollView>
+      <NumberPad onKey={onKey} />
+      <View style={styles.footer}>
         <Button label={recordLabel} feedback="success" disabled={!check.canRecord} onPress={onRecord} />
         <Button label="Not yet" variant="outline" onPress={back} />
-      </ScrollView>
+      </View>
     </Screen>
   );
 }
@@ -146,5 +146,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   amount: { ...type['display-xl'], fontSize: 52, lineHeight: 60, color: colors.text, fontVariant: ['tabular-nums'] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['space-2'] },
+  // The method row scrolls edge to edge, lined up with the page padding.
+  bleed: { marginHorizontal: -space['space-4'], flexGrow: 0 },
+  chips: { flexDirection: 'row', gap: space['space-2'], paddingHorizontal: space['space-4'] },
+  footer: { gap: space['space-2'], paddingHorizontal: space['space-4'], paddingBottom: space['space-4'] },
 });

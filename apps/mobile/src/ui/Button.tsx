@@ -37,11 +37,18 @@ export function Button({
               onPress();
             }
       }
-      style={(pressed) => [styles.base, styles[variant], pressed && !disabled && styles.pressed, disabled && styles.disabled]}
+      style={(pressed) => [
+        styles.base,
+        styles[variant],
+        pressed && !disabled && styles.pressed,
+        disabled && (onAccent ? styles.disabledPrimary : styles.disabled),
+      ]}
     >
       <View style={styles.content}>
-        {icon ? <Icon name={icon} size={20} color={onAccent ? colors['on-accent'] : colors.text} /> : null}
-        <Text style={[styles.label, onAccent ? styles.onAccent : styles.onSurface]}>{label}</Text>
+        {icon ? <Icon name={icon} size={20} color={onAccent && !disabled ? colors['on-accent'] : colors.text} /> : null}
+        <Text style={[styles.label, onAccent ? styles.onAccent : styles.onSurface, disabled && onAccent && styles.mutedLabel]}>
+          {label}
+        </Text>
       </View>
     </PressScale>
   );
@@ -63,6 +70,9 @@ const styles = StyleSheet.create({
   outline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors['line-strong'] },
   pressed: { opacity: 0.9 },
   disabled: { opacity: 0.4 },
+  // A disabled primary turns neutral instead of a dimmed yellow, which reads as muddy on the dark background.
+  disabledPrimary: { backgroundColor: colors['surface-high'] },
+  mutedLabel: { color: colors['text-muted'] },
   label: { ...type.body, fontWeight: '700' },
   onAccent: { color: colors['on-accent'] },
   onSurface: { color: colors.text },
