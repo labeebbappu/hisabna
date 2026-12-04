@@ -15,13 +15,15 @@ import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { newId, now, today } from '@/env';
 import { useStore } from '@/store';
-import { colors, space, type } from '@/theme';
+import { Pop } from '@/motion';
+import { colors, radius, space, type } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { type Key, NumberPad } from '@/ui/NumberPad';
 import { Screen } from '@/ui/Screen';
+import { SectionLabel } from '@/ui/SectionLabel';
 import { TopBar } from '@/ui/TopBar';
 
 const METHODS: { value: PaymentMethod; label: string }[] = [
@@ -64,7 +66,9 @@ export default function SettleScreen() {
   const currency = group.currency;
   const input: PaymentInput = { groupId: group.id, from, to, amountText, method };
   const check = checkPayment(state, input);
-  const payee = group.members.find((m) => m.id === to);
+  // The other person in the payment: who the user pays, or who pays the user.
+  const otherId = from === me ? to : from;
+  const other = group.members.find((m) => m.id === otherId);
   const heading = debtLine({ from, to, amount: check.owed }, group, me);
   const recordLabel = check.amount === null ? 'Record payment' : `Record payment of ${formatMoney(check.amount, currency)}`;
 
@@ -94,15 +98,19 @@ export default function SettleScreen() {
       <TopBar title="Record a payment" onBack={back} />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.header}>
-          {payee ? <Avatar name={payee.name} /> : null}
+          {other ? <Avatar name={other.name} size="lg" /> : null}
           <Text style={styles.heading}>{heading}</Text>
           <View accessible accessibilityLabel={`Amount, ${currency} ${amountText || '0'}`} style={styles.amountRow}>
             <Text style={styles.currency}>{currency}</Text>
-            <Text style={styles.amount}>{amountText || '0'}</Text>
+            <Pop value={amountText}>
+              <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+                {amountText || '0'}
+              </Text>
+            </Pop>
           </View>
         </View>
 
-        <Text style={styles.label}>{from === me ? 'How did you pay?' : 'How was it paid?'}</Text>
+        <SectionLabel text={from === me ? 'How did you pay?' : 'How was it paid?'} header={false} />
         <View style={styles.chips}>
           {METHODS.map((m) => (
             <Chip key={m.value} label={m.label} selected={method === m.value} onPress={() => setMethod(m.value)} />
@@ -116,8 +124,8 @@ export default function SettleScreen() {
 
         <NumberPad onKey={onKey} />
 
-        <Button label={recordLabel} disabled={!check.canRecord} onPress={onRecord} />
-        <Button label="Not yet" variant="ghost" onPress={back} />
+        <Button label={recordLabel} feedback="success" disabled={!check.canRecord} onPress={onRecord} />
+        <Button label="Not yet" variant="outline" onPress={back} />
       </ScrollView>
     </Screen>
   );
@@ -126,10 +134,17 @@ export default function SettleScreen() {
 const styles = StyleSheet.create({
   body: { padding: space['space-4'], gap: space['space-3'] },
   header: { alignItems: 'center', gap: space['space-2'], paddingVertical: space['space-2'] },
-  heading: { ...type.title, color: colors.text },
-  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: space['space-2'] },
-  currency: { ...type.title, color: colors['text-muted'] },
-  amount: { ...type['display-l'], color: colors.text, fontVariant: ['tabular-nums'] },
-  label: { ...type.label, color: colors['text-muted'] },
+  heading: { ...type.body, fontWeight: '600', color: colors['text-muted'] },
+  amountRow: { flexDirection: 'row', alignItems: 'center', gap: space['space-3'] },
+  currency: {
+    ...type.label,
+    color: colors.text,
+    paddingHorizontal: space['space-3'],
+    paddingVertical: space['space-2'],
+    borderRadius: radius['radius-pill'],
+    backgroundColor: colors['surface-high'],
+    overflow: 'hidden',
+  },
+  amount: { ...type['display-xl'], fontSize: 52, lineHeight: 60, color: colors.text, fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space['space-2'] },
 });
