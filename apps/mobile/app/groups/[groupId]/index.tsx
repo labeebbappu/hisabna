@@ -1,11 +1,22 @@
-import { type Entry, entryLine, type EntryLine, formatMoney, type Group, myStatus, personName } from '@hisabna/app-core';
+import {
+  deletedEntries,
+  type Entry,
+  entryLine,
+  type EntryLine,
+  formatMoney,
+  type Group,
+  liveEntries,
+  myStatus,
+  personName,
+  restoreEntry,
+} from '@hisabna/app-core';
 import type { Transfer } from '@hisabna/ledger';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { today } from '@/env';
+import { now, today } from '@/env';
 import { haptic } from '@/haptics';
-import { FadeIn, Pop, PressScale } from '@/motion';
+import { animateNextLayout, FadeIn, Pop, PressScale } from '@/motion';
 import { useStore } from '@/store';
 import { colors, radius, space, TAP_MIN, type } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
@@ -18,6 +29,8 @@ import { Screen } from '@/ui/Screen';
 import { SectionLabel } from '@/ui/SectionLabel';
 import { SettledMark } from '@/ui/SettledMark';
 import { TopBar } from '@/ui/TopBar';
+import { UndoBar } from '@/ui/UndoBar';
+import { formatWhen } from '@/when';
 
 const EFFECT_WORDS: Record<EntryLine['effect'], string> = {
   lent: '↓ You lent',
@@ -79,7 +92,7 @@ function AvatarStack({ group, me, myName }: { group: Group; me: string; myName: 
   );
 }
 
-function EntryRow({ entry, group, me, last }: { entry: Entry; group: Group; me: string; last: boolean }) {
+function EntryRow({ entry, group, me, last, onPress }: { entry: Entry; group: Group; me: string; last: boolean; onPress: () => void }) {
   const line = entryLine(entry, group, me);
   const showAmount = line.effect === 'lent' || line.effect === 'borrowed';
   const effect = EFFECT_WORDS[line.effect];
@@ -87,7 +100,13 @@ function EntryRow({ entry, group, me, last }: { entry: Entry; group: Group; me: 
   const effectText = showAmount ? `${effect} ${formatMoney(line.amount, group.currency)}` : effect;
   const isPayment = line.effect === 'payment';
   return (
-    <View accessible accessibilityLabel={`${line.title}, ${line.subtitle}, ${effectText}`} style={[styles.row, !last && styles.divider]}>
+    <PressScale
+      accessibilityRole="button"
+      accessibilityLabel={`${line.title}, ${line.subtitle}, ${effectText}`}
+      onPress={onPress}
+      scaleTo={0.98}
+      style={(pressed) => [styles.row, !last && styles.divider, pressed && styles.rowPressed]}
+    >
       <View style={[styles.rowIcon, isPayment && styles.rowIconPayment]}>
         <Icon name={isPayment ? 'check' : 'file-text'} size={20} color={isPayment ? colors.owed : colors.text} />
       </View>
@@ -103,6 +122,67 @@ function EntryRow({ entry, group, me, last }: { entry: Entry; group: Group; me: 
         {showAmount ? <MoneyText minor={line.amount} currency={group.currency} tone={tone} /> : null}
         <Text style={[styles.rowEffect, tone === 'owe' && styles.owe, tone === 'owed' && styles.owed]}>{effect}</Text>
       </View>
+    </PressScale>
+  );
+}
+
+/** The collapsed "Deleted (N)" list at the end of the group: each deleted entry with Restore. */
+function DeletedList({
+  entries,
+  group,
+  me,
+  timeZone,
+  onRestore,
+}: {
+  entries: Entry[];
+  group: Group;
+  me: string;
+  timeZone: string;
+  onRestore: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.deleted}>
+      <PressScale
+        accessibilityRole="button"
+        accessibilityLabel={`Deleted (${entries.length})`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => {
+          animateNextLayout();
+          setOpen((o) => !o);
+        }}
+        style={(pressed) => [styles.deletedHead, pressed && styles.rowPressed]}
+      >
+        <Icon name="trash-2" size={18} color={colors['text-muted']} />
+        <Text style={styles.deletedTitle}>{`Deleted (${entries.length})`}</Text>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors['text-muted']} />
+      </PressScale>
+      {open
+        ? entries.map((e) => {
+            const title = entryLine(e, group, me).title;
+            return (
+              <View key={e.id} style={styles.deletedRow}>
+                <View style={styles.rowMain}>
+                  <Text style={[styles.rowTitle, styles.muted]} numberOfLines={1}>
+                    {title}
+                  </Text>
+                  <Text style={styles.rowSub} numberOfLines={1}>
+                    {`${formatMoney(e.total, group.currency)} · Deleted ${formatWhen(e.deletedAt ?? 0, timeZone)}`}
+                  </Text>
+                </View>
+                <PressScale
+                  accessibilityRole="button"
+                  accessibilityLabel={`Restore ${title}`}
+                  onPress={() => onRestore(e.id)}
+                  style={(pressed) => [styles.restore, pressed && styles.rowPressed]}
+                >
+                  <Icon name="rotate-ccw" size={16} color={colors.text} />
+                  <Text style={styles.restoreText}>Restore</Text>
+                </PressScale>
+              </View>
+            );
+          })
+        : null}
     </View>
   );
 }
@@ -120,12 +200,17 @@ function useJustSettled(net: bigint, hasEntries: boolean): boolean {
 }
 
 export default function GroupScreen() {
-  const { groupId = '' } = useLocalSearchParams<{ groupId: string }>();
-  const { state } = useStore();
+  const { groupId = '', deleted: deletedParam } = useLocalSearchParams<{ groupId: string; deleted?: string }>();
+  const { state, update } = useStore();
   const group = state.groups.find((g) => g.id === groupId);
   const me = state.profile?.id ?? '';
   const status = group ? myStatus(state, group.id) : { net: 0n, debts: [] as Transfer[] };
-  const entries = group ? state.entries.filter((e) => e.groupId === group.id) : [];
+  const entries = group ? liveEntries(state, group.id) : [];
+  const deleted = group ? deletedEntries(state, group.id) : [];
+  // The Undo bar is for one particular delete (entry and time), so a later delete of the same entry shows it again.
+  const justDeleted = deleted.find((e) => e.id === deletedParam);
+  const undoKey = justDeleted ? `${justDeleted.id}:${justDeleted.deletedAt}` : null;
+  const [hiddenUndo, setHiddenUndo] = useState<string | null>(null);
   const celebrate = useJustSettled(status.net, entries.length > 0);
   const back = () => router.dismissTo('/');
 
@@ -149,6 +234,13 @@ export default function GroupScreen() {
   const path = `/groups/${group.id}`;
   const statusText = firstDebt ? debtWords(firstDebt, group, me) : net === 0n ? 'You are all settled up' : null;
   const settled = net === 0n && debts.length === 0;
+  const timeZone = state.profile?.timeZone ?? 'UTC';
+  const restore = (id: string) => {
+    animateNextLayout();
+    update((s) => restoreEntry(s, id, now()));
+    haptic.success();
+  };
+  const showUndo = justDeleted && undoKey !== null && undoKey !== hiddenUndo;
 
   return (
     <Screen>
@@ -197,13 +289,35 @@ export default function GroupScreen() {
               <SectionLabel text={dayLabel(day.date)} />
               {day.entries.map((e, i) => (
                 <FadeIn key={e.id} index={i}>
-                  <EntryRow entry={e} group={group} me={me} last={i === day.entries.length - 1} />
+                  <EntryRow
+                    entry={e}
+                    group={group}
+                    me={me}
+                    last={i === day.entries.length - 1}
+                    onPress={() => router.push(`${path}/entries/${e.id}`)}
+                  />
                 </FadeIn>
               ))}
             </View>
           ))
         )}
+        {deleted.length > 0 ? (
+          <DeletedList entries={deleted} group={group} me={me} timeZone={timeZone} onRestore={restore} />
+        ) : null}
       </ScrollView>
+      {showUndo ? (
+        <View style={styles.undoBox}>
+          <UndoBar
+            key={undoKey}
+            text={`Deleted '${entryLine(justDeleted, group, me).title}'.`}
+            onUndo={() => {
+              setHiddenUndo(undoKey);
+              restore(justDeleted.id);
+            }}
+            onTimeout={() => setHiddenUndo(undoKey)}
+          />
+        </View>
+      ) : null}
       {onlyMe ? null : (
         <PressScale
           accessibilityRole="button"
@@ -213,7 +327,7 @@ export default function GroupScreen() {
             haptic.tap();
             router.push(`${path}/expense/new`);
           }}
-          containerStyle={styles.fabBox}
+          containerStyle={[styles.fabBox, showUndo && styles.fabAboveUndo]}
           style={(pressed) => [styles.fab, pressed && styles.fabPressed]}
         >
           <Icon name="plus" size={22} color={colors['on-accent']} />
@@ -259,6 +373,23 @@ const styles = StyleSheet.create({
   rowEnd: { alignItems: 'flex-end', gap: space['space-1'] },
   rowEffect: { ...type['body-sm'], fontWeight: '600', color: colors['text-muted'] },
   fabBox: { position: 'absolute', right: space['space-4'], bottom: space['space-6'] },
+  fabAboveUndo: { bottom: space['space-6'] + TAP_MIN + space['space-8'] },
+  undoBox: { position: 'absolute', left: space['space-4'], right: space['space-4'], bottom: space['space-6'] },
+  rowPressed: { opacity: 0.7 },
+  deleted: { gap: space['space-1'], marginTop: space['space-2'] },
+  deletedHead: { flexDirection: 'row', alignItems: 'center', gap: space['space-2'], minHeight: TAP_MIN },
+  deletedTitle: { ...type.body, fontWeight: '600', color: colors['text-muted'], flex: 1 },
+  deletedRow: { flexDirection: 'row', alignItems: 'center', gap: space['space-3'], paddingVertical: space['space-2'] },
+  restore: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space['space-1'],
+    minHeight: TAP_MIN,
+    paddingHorizontal: space['space-3'],
+    borderRadius: radius['radius-pill'],
+    backgroundColor: colors['surface-high'],
+  },
+  restoreText: { ...type['body-sm'], fontWeight: '700', color: colors.text },
   fab: {
     flexDirection: 'row',
     gap: space['space-2'],
