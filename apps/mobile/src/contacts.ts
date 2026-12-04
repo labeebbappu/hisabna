@@ -1,4 +1,6 @@
-import * as Contacts from 'expo-contacts';
+// The legacy picker, on purpose: it hands back the picked contact's name and numbers with no permission on iOS.
+// The new class API (Contact.presentPicker) makes iOS ask for access to all contacts before it can read them.
+import * as Contacts from 'expo-contacts/legacy';
 import { Platform } from 'react-native';
 
 export type PickedContact = { name: string; phones: { label: string; number: string }[] };

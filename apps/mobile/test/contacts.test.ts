@@ -1,8 +1,8 @@
-import * as Contacts from 'expo-contacts';
+import * as Contacts from 'expo-contacts/legacy';
 import { Platform } from 'react-native';
 import { pickContact } from '../src/contacts';
 
-jest.mock('expo-contacts', () => ({
+jest.mock('expo-contacts/legacy', () => ({
   requestPermissionsAsync: jest.fn(),
   presentContactPickerAsync: jest.fn(),
 }));

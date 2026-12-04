@@ -149,7 +149,7 @@ export default function MembersScreen() {
   return (
     <Screen>
       <TopBar title="Add members" onBack={back} />
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <View style={styles.addRow}>
           <View style={styles.field}>
             <TextField

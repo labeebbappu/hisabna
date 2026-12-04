@@ -10,7 +10,7 @@ jest.mock('expo-crypto', () => {
 
 // expo-contacts' native module can't load under Jest. Screens only reach it through src/contacts,
 // which picks nothing by default; tests that pick a contact mock src/contacts themselves.
-jest.mock('expo-contacts', () => ({
+jest.mock('expo-contacts/legacy', () => ({
   requestPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
   presentContactPickerAsync: jest.fn(async () => null),
 }));
