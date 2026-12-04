@@ -27,7 +27,7 @@ Platforms: iOS, Android, and a web app for joining a group from a WhatsApp link 
 
 **In:** phone OTP, Google and Apple sign-in, guest/no-account use, link/QR/code join, placeholders, groups, default role Editor, split methods Equal / Exact / Percent / Shares / Adjustment, multiple payers, 3-decimal currencies (KWD/BHD/OMR), cash/Fawran/IBAN payment record with confirm, Activity, push, Arabic + English, offline queue.
 
-**Out (v1):** receipt scan and itemized split, recurring, multi-currency conversion, search, totals, charts, export (CSV/Excel/PDF/JSON), Splitwise import, reminders, WhatsApp reminders, whiteboard, lock mode, Viewer role, cross-group settle, merge and delete account, Hijri dates.
+**Out (v1):** receipt scan and itemized split, recurring, multi-currency conversion, search, totals, charts, export (CSV/Excel/JSON; a per-person PDF statement shared from the app is in, decided 2026-12-04), Splitwise import, reminders, WhatsApp reminders, whiteboard, lock mode, Viewer role, cross-group settle, merge and delete account, Hijri dates.
 
 **Exit gate (as written):** T01–T33, T38, T46, T49, T50 pass, and zero balance-mismatch bugs for 4 weeks in a closed beta of about 200 users in Qatar.
 

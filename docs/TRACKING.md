@@ -112,4 +112,14 @@ Add members has "Choose from contacts" (the phone's own picker, legacy `expo-con
 permission; Android asks once). The member keeps the name and the phone number (E.164, `libphonenumber-js`,
 local numbers take the device region's country, Qatar by default); several numbers ask "Which number?"; the
 same number twice in a group is blocked. Saved state stays `version: 1`.
-Next: each person's own PDF statement shared on WhatsApp. This moves PDF export into v1 (HANDOFF listed it as out).
+Done: PDF statements (below).
+
+# PDF statements
+
+Branch: `feat/pdf-statements`. Spec: `docs/superpowers/specs/2026-12-04-pdf-statements-design.md`;
+plan: `docs/superpowers/plans/2026-12-04-pdf-statements.md`.
+Balances has "Send statements" when someone has money to settle. Each person's PDF (expo-print from an HTML page,
+shared with expo-sharing, named "Hisabna - <group> - <person>.pdf") shows their balance, the simplified payments
+they are part of and every entry they paid into or owed on, with a Balance row that equals the headline. The PDF
+names everyone by name. Moves a per-person PDF statement into v1 (HANDOFF updated); other export formats stay out.
+Known: on the iOS simulator the share menu takes about 6–8 s to appear; "Preparing…" stays while the menu is open.

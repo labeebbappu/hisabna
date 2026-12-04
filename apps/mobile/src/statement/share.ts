@@ -12,7 +12,11 @@ import { statementFileName, statementHtml } from './html';
 export async function shareStatement(s: Statement, opts: { madeOn?: Date } = {}): Promise<'shared' | 'failed'> {
   try {
     if (!(await Sharing.isAvailableAsync())) return 'failed';
-    const { uri } = await Print.printToFileAsync({ html: statementHtml(s, { madeOn: opts.madeOn ?? new Date() }) });
+    // iOS ignores CSS @page margins, so they go to the printer too (points; Android uses the CSS).
+    const { uri } = await Print.printToFileAsync({
+      html: statementHtml(s, { madeOn: opts.madeOn ?? new Date() }),
+      margins: { left: 42, right: 42, top: 48, bottom: 48 },
+    });
     // A readable name, so the chat shows "Hisabna - Villa 14 flatmates - Omar.pdf", not a random id.
     const name = statementFileName(s.groupName, s.personName);
     const named = new File(Paths.cache, name);

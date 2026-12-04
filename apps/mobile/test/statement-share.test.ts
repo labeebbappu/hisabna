@@ -53,7 +53,11 @@ beforeEach(() => {
 
 test('prints the HTML, names the file and opens the share menu as a PDF', async () => {
   await expect(shareStatement(omar, { madeOn })).resolves.toBe('shared');
-  expect(print).toHaveBeenCalledWith({ html: statementHtml(omar, { madeOn }) });
+  // iOS ignores CSS page margins, so they are passed to the printer too (in points, about 15 mm).
+  expect(print).toHaveBeenCalledWith({
+    html: statementHtml(omar, { madeOn }),
+    margins: { left: 42, right: 42, top: 48, bottom: 48 },
+  });
   const [uri, options] = share.mock.calls[0] as [string, Record<string, string>];
   expect(decodeURI(uri)).toBe('file:///cache/Hisabna - Villa 14 flatmates - Omar.pdf');
   expect(options).toMatchObject({ mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
