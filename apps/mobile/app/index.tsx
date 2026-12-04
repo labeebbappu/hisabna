@@ -1,14 +1,18 @@
 import { debtLine, formatMoney, type GroupCard, type GroupType, homeSummary } from '@hisabna/app-core';
+import type { CurrencyCode } from '@hisabna/money';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { haptic } from '@/haptics';
+import { animateNextLayout, DURATION, FadeIn, PressScale, useReducedMotion } from '@/motion';
 import { useStore } from '@/store';
 import { colors, radius, space, TAP_MIN, type } from '@/theme';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
-import { MoneyText } from '@/ui/MoneyText';
+import { Icon, type IconName } from '@/ui/Icon';
+import { AmountStack, MoneyText } from '@/ui/MoneyText';
 import { Screen } from '@/ui/Screen';
-import { TopBar } from '@/ui/TopBar';
+import { TopBar, TopBarButton } from '@/ui/TopBar';
 
 const TYPE_LABEL: Record<GroupType, string> = { home: 'Home', trip: 'Trip', couple: 'Couple', other: 'Other' };
 const DEBTS_SHOWN = 2;
@@ -17,19 +21,11 @@ function openNewGroup() {
   router.push('/groups/new');
 }
 
-/** The top bar's create icon (TopBar's own icon button is not exported, so it is composed here). */
-function CreateIcon() {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Create group"
-      onPress={openNewGroup}
-      hitSlop={4}
-      style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
-    >
-      <Text style={styles.iconGlyph}>＋</Text>
-    </Pressable>
-  );
+/** "Good morning" until noon, "Good afternoon" until 5 pm, then "Good evening" (Home mockup). */
+function greeting(hour: number): string {
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 
 function membersLabel(count: number): string {
@@ -44,11 +40,14 @@ function Card({ card, me }: { card: GroupCard; me: string }) {
   const balance =
     net === 0n ? 'Settled up' : `${net < 0n ? 'You owe' : 'You are owed'} ${formatMoney(net, group.currency)}`;
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={`${group.name}, ${subtitle}, ${balance}`}
-      onPress={() => router.push(`/groups/${group.id}`)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      onPress={() => {
+        haptic.tap();
+        router.push(`/groups/${group.id}`);
+      }}
+      style={(pressed) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.cardTop}>
         <Avatar name={group.name} />
@@ -56,34 +55,97 @@ function Card({ card, me }: { card: GroupCard; me: string }) {
           <Text style={styles.groupName} numberOfLines={1}>
             {group.name}
           </Text>
-          <Text style={styles.muted}>{subtitle}</Text>
+          <Text style={styles.muted} numberOfLines={1}>
+            {subtitle}
+          </Text>
         </View>
         {net === 0n ? (
-          <Text style={styles.muted}>Settled up</Text>
+          <View style={styles.settled}>
+            <Icon name="check-circle" size={16} color={colors['text-muted']} />
+            <Text style={styles.muted}>Settled up</Text>
+          </View>
         ) : (
-          <MoneyText minor={net} currency={group.currency} direction={net < 0n ? 'owe' : 'owed'} />
+          <AmountStack
+            minor={net}
+            currency={group.currency}
+            tone={net < 0n ? 'owe' : 'owed'}
+            words={net < 0n ? '↑ You owe' : '↓ You are owed'}
+          />
         )}
       </View>
       {shown.length > 0 ? (
         <View style={styles.debts}>
           {shown.map((t) => (
             <View key={`${t.from}-${t.to}`} style={styles.debtRow}>
-              <Text style={styles.debtText}>{debtLine(t, group, me)}</Text>
+              <Text style={styles.debtText} numberOfLines={1}>
+                {debtLine(t, group, me)}
+              </Text>
               <Text style={styles.debtAmount}>{formatMoney(t.amount, group.currency)}</Text>
             </View>
           ))}
           {more > 0 ? <Text style={styles.muted}>{`+${more} more`}</Text> : null}
         </View>
       ) : null}
-    </Pressable>
+    </PressScale>
+  );
+}
+
+/** The Overall card: one hero total per currency, in the colour of its direction. */
+function Overall({ lines, totals }: { lines: string[]; totals: Map<CurrencyCode, bigint> }) {
+  const nonZero = [...totals].filter(([, net]) => net !== 0n);
+  return (
+    <View style={styles.overall} accessible accessibilityRole="summary" accessibilityLabel={lines.join('. ')}>
+      <Text style={styles.overallLabel}>Overall</Text>
+      {nonZero.length === 0 ? (
+        <Text style={styles.overallSettled}>{lines[0]}</Text>
+      ) : (
+        nonZero.map(([code, net]) => (
+          <View key={code} style={styles.overallItem}>
+            <Text style={[styles.overallWords, net < 0n ? styles.owe : styles.owed]}>
+              {net < 0n ? 'Overall, you owe' : 'Overall, you are owed'}
+            </Text>
+            <MoneyText minor={net} currency={code} tone={net < 0n ? 'owe' : 'owed'} size="hero" />
+          </View>
+        ))
+      )}
+    </View>
+  );
+}
+
+/** "Settled groups (N)" with a chevron that turns when the list opens. */
+function SettledToggle({ count, open, onPress }: { count: number; open: boolean; onPress: () => void }) {
+  const reduced = useReducedMotion();
+  const turn = useRef(new Animated.Value(open ? 1 : 0)).current;
+  useEffect(() => {
+    const to = open ? 1 : 0;
+    if (reduced) turn.setValue(to);
+    else Animated.timing(turn, { toValue: to, duration: DURATION.base, useNativeDriver: true }).start();
+  }, [open, reduced, turn]);
+  const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] });
+  const label = `Settled groups (${count})`;
+  return (
+    <PressScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ expanded: open }}
+      onPress={onPress}
+      style={(pressed) => [styles.section, pressed && styles.cardPressed]}
+    >
+      <Text style={styles.sectionText}>Settled groups</Text>
+      <Text style={styles.badge}>{count}</Text>
+      <Animated.View style={{ transform: [{ rotate }] }}>
+        <Icon name="chevron-right" size={22} color={colors['text-muted']} />
+      </Animated.View>
+    </PressScale>
   );
 }
 
 function EmptyHome() {
+  const icon: IconName = 'users';
   return (
-    <View style={styles.empty}>
-      <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={styles.markGlyph}>＋</Text>
+    <FadeIn style={styles.empty}>
+      <View style={styles.mark}>
+        <Icon name={icon} size={40} color={colors.accent} />
       </View>
       <Text accessibilityRole="header" style={styles.emptyHeading}>
         No groups yet
@@ -91,8 +153,8 @@ function EmptyHome() {
       <Text style={styles.emptyBody}>
         Create a group for your flat, a trip or a couple, then add your first expense. It takes about 10 seconds.
       </Text>
-      <Button label="Create a group" onPress={openNewGroup} />
-    </View>
+      <Button label="Create a group" icon="plus" onPress={openNewGroup} />
+    </FadeIn>
   );
 }
 
@@ -101,39 +163,48 @@ export default function HomeScreen() {
   const [showSettled, setShowSettled] = useState(false);
   const me = state.profile?.id ?? '';
   const summary = homeSummary(state);
-  const settledLabel = `Settled groups (${summary.settled.length})`;
+  const totals = new Map<CurrencyCode, bigint>();
+  for (const card of [...summary.active, ...summary.settled]) {
+    totals.set(card.group.currency, (totals.get(card.group.currency) ?? 0n) + card.net);
+  }
 
   return (
     <Screen>
-      <TopBar title="Your groups" right={<CreateIcon />} />
+      <TopBar
+        above={greeting(new Date().getHours())}
+        title="Your groups"
+        right={<TopBarButton icon="plus" label="Create group" onPress={openNewGroup} />}
+      />
       {state.groups.length === 0 ? (
         <EmptyHome />
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
-          <View style={styles.overall} accessibilityRole="summary">
-            <Text style={styles.overallLabel}>Overall</Text>
-            {summary.overall.map((line) => (
-              <Text key={line} style={styles.overallLine}>
-                {line}
-              </Text>
-            ))}
-          </View>
-          {summary.active.map((card) => (
-            <Card key={card.group.id} card={card} me={me} />
+          <FadeIn>
+            <Overall lines={summary.overall} totals={totals} />
+          </FadeIn>
+          {summary.active.map((card, i) => (
+            <FadeIn key={card.group.id} index={i + 1}>
+              <Card card={card} me={me} />
+            </FadeIn>
           ))}
           {summary.settled.length > 0 ? (
             <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={settledLabel}
-                accessibilityState={{ expanded: showSettled }}
-                onPress={() => setShowSettled((v) => !v)}
-                style={({ pressed }) => [styles.section, pressed && styles.pressed]}
-              >
-                <Text style={styles.sectionText}>{settledLabel}</Text>
-                <Text style={styles.sectionText}>{showSettled ? '▴' : '▾'}</Text>
-              </Pressable>
-              {showSettled ? summary.settled.map((card) => <Card key={card.group.id} card={card} me={me} />) : null}
+              <SettledToggle
+                count={summary.settled.length}
+                open={showSettled}
+                onPress={() => {
+                  haptic.select();
+                  animateNextLayout();
+                  setShowSettled((v) => !v);
+                }}
+              />
+              {showSettled
+                ? summary.settled.map((card, i) => (
+                    <FadeIn key={card.group.id} index={i}>
+                      <Card card={card} me={me} />
+                    </FadeIn>
+                  ))
+                : null}
             </>
           ) : null}
         </ScrollView>
@@ -143,36 +214,52 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  icon: { minWidth: TAP_MIN, minHeight: TAP_MIN, alignItems: 'center', justifyContent: 'center', borderRadius: TAP_MIN / 2 },
-  iconGlyph: { ...type.title, color: colors.text },
-  pressed: { opacity: 0.8 },
   list: { padding: space['space-4'], gap: space['space-3'] },
-  overall: { padding: space['space-4'], borderRadius: radius['radius-md'], backgroundColor: colors.surface, gap: space['space-1'] },
-  overallLabel: { ...type.label, color: colors['text-muted'] },
-  overallLine: { ...type.body, fontWeight: '600', color: colors.text },
+  overall: { padding: space['space-6'], borderRadius: radius['radius-lg'], backgroundColor: colors.surface, gap: space['space-2'] },
+  overallLabel: { ...type['body-sm'], fontWeight: '600', color: colors['text-muted'] },
+  overallItem: { gap: space['space-1'] },
+  overallWords: { ...type.title, fontWeight: '700' },
+  overallSettled: { ...type.title, fontWeight: '700', color: colors.text },
+  owe: { color: colors.owe },
+  owed: { color: colors.owed },
   card: {
     minHeight: TAP_MIN,
     padding: space['space-4'],
-    borderRadius: radius['radius-md'],
+    borderRadius: radius['radius-lg'],
     backgroundColor: colors.surface,
     gap: space['space-3'],
   },
+  cardPressed: { backgroundColor: colors['surface-high'] },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: space['space-3'] },
-  cardTitle: { flex: 1 },
-  groupName: { ...type.body, fontWeight: '600', color: colors.text },
+  cardTitle: { flex: 1, gap: space['space-1'] },
+  groupName: { ...type.body, fontWeight: '700', color: colors.text },
   muted: { ...type['body-sm'], color: colors['text-muted'] },
+  settled: { flexDirection: 'row', alignItems: 'center', gap: space['space-1'] },
   debts: { gap: space['space-1'] },
   debtRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space['space-2'] },
-  debtText: { ...type['body-sm'], color: colors.text, flex: 1 },
-  debtAmount: { ...type['body-sm'], color: colors.text, fontVariant: ['tabular-nums'] },
+  debtText: { ...type['body-sm'], color: colors['text-muted'], flex: 1 },
+  debtAmount: { ...type['body-sm'], fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
   section: {
-    minHeight: TAP_MIN,
+    minHeight: TAP_MIN + space['space-4'],
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space['space-2'],
+    gap: space['space-3'],
+    paddingHorizontal: space['space-4'],
+    borderRadius: radius['radius-lg'],
+    backgroundColor: colors.surface,
   },
-  sectionText: { ...type.body, fontWeight: '600', color: colors['text-muted'] },
+  sectionText: { ...type.body, fontWeight: '700', color: colors.text, flex: 1 },
+  badge: {
+    ...type.label,
+    color: colors.text,
+    minWidth: 28,
+    textAlign: 'center',
+    paddingVertical: space['space-1'],
+    paddingHorizontal: space['space-2'],
+    borderRadius: radius['radius-pill'],
+    backgroundColor: colors['surface-high'],
+    overflow: 'hidden',
+  },
   empty: { flex: 1, padding: space['space-6'], gap: space['space-4'], justifyContent: 'center' },
   mark: {
     alignSelf: 'center',
@@ -183,7 +270,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  markGlyph: { ...type['display-l'], color: colors.accent },
-  emptyHeading: { ...type.title, color: colors.text, textAlign: 'center' },
+  emptyHeading: { ...type.title, fontWeight: '700', color: colors.text, textAlign: 'center' },
   emptyBody: { ...type.body, color: colors['text-muted'], textAlign: 'center' },
 });

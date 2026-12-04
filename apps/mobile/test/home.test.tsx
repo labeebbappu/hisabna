@@ -25,10 +25,14 @@ test('Create a group opens New group', async () => {
 test('with Villa 14 it shows the overall line and the group card', async () => {
   await seed(villa());
   await renderRouter('./app', { initialUrl: '/' });
-  expect(await screen.findByText('Overall, you owe QAR 43.34')).toBeTruthy();
+  // The overall card reads the whole sentence; on screen it is the words above a large total.
+  expect(await screen.findByLabelText('Overall, you owe QAR 43.34')).toBeTruthy();
+  expect(screen.getByText('Overall, you owe')).toBeTruthy();
   expect(screen.getByText('Villa 14 flatmates')).toBeTruthy();
   expect(screen.getByText('Home · 3 members')).toBeTruthy();
-  expect(screen.getByText('↑ You owe QAR 43.34')).toBeTruthy();
+  // The card shows the amount with the direction words under it, and says both in its label.
+  expect(screen.getByText('↑ You owe')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Villa 14 flatmates, Home · 3 members, You owe QAR 43\.34$/ })).toBeTruthy();
   expect(screen.getByText('You pay Sara')).toBeTruthy();
 });
 
