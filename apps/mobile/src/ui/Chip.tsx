@@ -1,17 +1,38 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { haptic } from '../haptics';
+import { PressScale } from '../motion';
 import { colors, radius, space, TAP_MIN, type } from '../theme';
+import { Icon, type IconName } from './Icon';
 
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+/** A filled pill: accent when selected, raised surface otherwise. Selection is also exposed to screen readers. */
+export function Chip({
+  label,
+  selected,
+  onPress,
+  icon,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  icon?: IconName;
+}) {
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}
+      scaleTo={0.94}
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      style={(pressed) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}
     >
-      <Text style={[styles.text, selected && styles.selectedText]}>{selected ? `✓ ${label}` : label}</Text>
-    </Pressable>
+      <View style={styles.content}>
+        {icon ? <Icon name={icon} size={16} color={selected ? colors['on-accent'] : colors.text} /> : null}
+        <Text style={[styles.text, selected && styles.selectedText]}>{label}</Text>
+      </View>
+    </PressScale>
   );
 }
 
@@ -21,14 +42,13 @@ const styles = StyleSheet.create({
     minWidth: TAP_MIN,
     paddingHorizontal: space['space-4'],
     borderRadius: radius['radius-pill'],
-    borderWidth: 1,
-    borderColor: colors['line-strong'],
-    backgroundColor: colors.surface,
+    backgroundColor: colors['surface-high'],
     alignItems: 'center',
     justifyContent: 'center',
   },
-  selected: { backgroundColor: colors.accent, borderColor: colors['accent-edge'] },
-  pressed: { opacity: 0.8 },
-  text: { ...type['body-sm'], fontWeight: '600', color: colors.text },
+  content: { flexDirection: 'row', alignItems: 'center', gap: space['space-2'] },
+  selected: { backgroundColor: colors.accent },
+  pressed: { opacity: 0.9 },
+  text: { ...type['body-sm'], fontWeight: '700', color: colors.text },
   selectedText: { color: colors['on-accent'] },
 });
