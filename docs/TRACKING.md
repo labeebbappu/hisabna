@@ -103,3 +103,13 @@ Restyle and motion for the 10 built screens, matched to the mockups: Feather ico
 coloured by direction, avatar rows, drawn checks, keyboard-aware screens, press scale, fade-ins, amount pops,
 a settled-up moment, sheet transitions and haptics. Reduce motion is respected. No copy or money-logic changes.
 Status: all 12 tasks done; PR into `dev` open.
+
+# Members from contacts
+
+Branch: `feat/members-from-contacts` (stacked on `feat/ui-modernize`, PR #10).
+Spec: `docs/superpowers/specs/2026-12-04-add-members-from-contacts-design.md`; plan: `docs/superpowers/plans/2026-12-04-add-members-from-contacts.md`.
+Add members has "Choose from contacts" (the phone's own picker, legacy `expo-contacts` API so iOS asks for no
+permission; Android asks once). The member keeps the name and the phone number (E.164, `libphonenumber-js`,
+local numbers take the device region's country, Qatar by default); several numbers ask "Which number?"; the
+same number twice in a group is blocked. Saved state stays `version: 1`.
+Next: each person's own PDF statement shared on WhatsApp. This moves PDF export into v1 (HANDOFF listed it as out).
