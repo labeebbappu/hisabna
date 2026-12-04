@@ -16,6 +16,9 @@ export async function shareStatement(s: Statement, opts: { madeOn?: Date } = {})
     const { uri } = await Print.printToFileAsync({
       html: statementHtml(s, { madeOn: opts.madeOn ?? new Date() }),
       margins: { left: 42, right: 42, top: 48, bottom: 48 },
+      // A4 in points: expo-print makes US Letter unless told, and iOS ignores CSS @page size.
+      width: 595,
+      height: 842,
     });
     // A readable name, so the chat shows "Hisabna - Villa 14 flatmates - Omar.pdf", not a random id.
     const name = statementFileName(s.groupName, s.personName);

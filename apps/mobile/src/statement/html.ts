@@ -31,6 +31,14 @@ export function statementFileName(groupName: string, personName: string): string
   return `Hisabna - ${safe(groupName)} - ${safe(personName)}.pdf`;
 }
 
+/**
+ * An English sentence around names: the sentence stays left to right and each name is isolated, so an Arabic
+ * name reads right to left inside it without turning the whole line around (Unicode bidi).
+ */
+function sentence(parts: (string | { name: string })[]): string {
+  return parts.map((p) => (typeof p === 'string' ? escapeHtml(p) : `<bdi>${escapeHtml(p.name)}</bdi>`)).join('');
+}
+
 function abs(n: bigint): bigint {
   return n < 0n ? -n : n;
 }
@@ -49,13 +57,23 @@ function rowHtml(row: StatementRow, s: Statement, locale?: string): string {
   return [
     '<tr>',
     `<td class="date">${escapeHtml(formatDay(row.date, locale))}</td>`,
-    `<td dir="auto">${escapeHtml(row.title)}</td>`,
+    row.parties
+      ? `<td dir="ltr">${sentence([{ name: row.parties.from }, ' paid ', { name: row.parties.to }])}</td>`
+      : `<td dir="auto">${escapeHtml(row.title)}</td>`,
     `<td dir="auto">${escapeHtml(row.paidBy)}</td>`,
     `<td class="num">${money(row.total)}</td>`,
     `<td class="num">${row.share === null ? '—' : money(row.share)}</td>`,
     effectCell(row, s.currency),
     '</tr>',
   ].join('');
+}
+
+/** "Omar owes QAR 53.33 in total" (the words of `balanceLine`), with the name isolated. */
+function balanceSentence(s: Statement): string {
+  const amount = formatMoney(abs(s.net), s.currency);
+  if (s.net < 0n) return sentence([{ name: s.personName }, ` owes ${amount} in total`]);
+  if (s.net > 0n) return sentence([{ name: s.personName }, ` gets back ${amount} in total`]);
+  return sentence([{ name: s.personName }, ' is settled up']);
 }
 
 /** A self-contained A4 page for one person's statement, ready for expo-print. */
@@ -69,7 +87,10 @@ export function statementHtml(s: Statement, opts: { madeOn: Date; locale?: strin
       ? ''
       : `<h2>To settle</h2>
 <ul class="settle">${s.settle
-          .map((t) => `<li><span dir="auto">${escapeHtml(t.text)}</span><span class="num">${money(t.amount)}</span></li>`)
+          .map(
+            (t) =>
+              `<li><span dir="ltr">${sentence([{ name: t.from }, ' pays ', { name: t.to }])}</span><span class="num">${money(t.amount)}</span></li>`,
+          )
           .join('')}</ul>
 <p class="note">Debts are simplified: fewer payments, same totals.</p>`;
 
@@ -110,7 +131,7 @@ export function statementHtml(s: Statement, opts: { madeOn: Date; locale?: strin
   <h1 dir="auto">${escapeHtml(s.personName)}</h1>
   <div class="meta"><span dir="auto">${escapeHtml(s.groupName)}</span> · Made on ${escapeHtml(formatDate(opts.madeOn, opts.locale))}</div>
 </header>
-<p class="balance ${tone}" dir="auto">${arrow}${escapeHtml(s.balanceLine)}</p>
+<p class="balance ${tone}" dir="ltr">${arrow}${balanceSentence(s)}</p>
 ${settle}
 <h2>Activity</h2>
 <table>

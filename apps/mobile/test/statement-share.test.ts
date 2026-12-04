@@ -40,7 +40,7 @@ const omar: Statement = {
   personName: 'Omar',
   net: -5333n,
   balanceLine: 'Omar owes QAR 53.33 in total',
-  settle: [{ text: 'Omar pays Sara', amount: 5333n }],
+  settle: [{ from: 'Omar', to: 'Sara', amount: 5333n }],
   rows: [],
 };
 const madeOn = new Date(2026, 11, 4);
@@ -57,6 +57,9 @@ test('prints the HTML, names the file and opens the share menu as a PDF', async 
   expect(print).toHaveBeenCalledWith({
     html: statementHtml(omar, { madeOn }),
     margins: { left: 42, right: 42, top: 48, bottom: 48 },
+    // A4 in points: expo-print makes US Letter unless told, and iOS ignores CSS @page size.
+    width: 595,
+    height: 842,
   });
   const [uri, options] = share.mock.calls[0] as [string, Record<string, string>];
   expect(decodeURI(uri)).toBe('file:///cache/Hisabna - Villa 14 flatmates - Omar.pdf');

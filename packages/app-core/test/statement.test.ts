@@ -15,7 +15,7 @@ describe('personStatement', () => {
     expect(st.personName).toBe('Omar');
     expect(st.net).toBe(-5333n);
     expect(st.balanceLine).toBe('Omar owes QAR 53.33 in total');
-    expect(st.settle).toEqual([{ text: 'Omar pays Sara', amount: 5333n }]);
+    expect(st.settle).toEqual([{ from: 'Omar', to: 'Sara', amount: 5333n }]);
     expect(st.rows.map((r) => [r.title, r.paidBy, r.total, r.share, r.effect])).toEqual([
       ['Karahi dinner', 'Khalid', 10000n, 3333n, -3333n],
       ['Kahramaa bill', 'Sara', 24000n, 8000n, -8000n],
@@ -35,8 +35,8 @@ describe('personStatement', () => {
     expect(st.balanceLine).toBe('Sara gets back QAR 96.67 in total');
     // Same order as the Balances screen: the simplifier's order (largest debt first).
     expect(st.settle).toEqual([
-      { text: 'Omar pays Sara', amount: 5333n },
-      { text: 'Khalid pays Sara', amount: 4334n },
+      { from: 'Omar', to: 'Sara', amount: 5333n },
+      { from: 'Khalid', to: 'Sara', amount: 4334n },
     ]);
   });
 
@@ -53,6 +53,7 @@ describe('personStatement', () => {
       kind: 'payment',
       date: '2026-12-02',
       title: 'Omar paid Sara',
+      parties: { from: 'Omar', to: 'Sara' },
       paidBy: 'Omar',
       total: 5333n,
       share: null,

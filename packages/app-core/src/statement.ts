@@ -13,6 +13,8 @@ export type StatementRow = {
   date: string;
   /** The expense description, or "Sara paid Khalid" for a payment. */
   title: string;
+  /** For a payment, who paid whom (names), so a layout can isolate each name; null for expenses. */
+  parties: { from: string; to: string } | null;
   /** Everyone who paid, in member order, ", "-joined. */
   paidBy: string;
   total: bigint;
@@ -30,8 +32,8 @@ export type Statement = {
   net: bigint;
   /** "Omar owes QAR 53.33 in total" / "Sara gets back QAR 96.67 in total". */
   balanceLine: string;
-  /** The group's simplified payments that involve the person: "Omar pays Sara". */
-  settle: { text: string; amount: bigint }[];
+  /** The group's simplified payments that involve the person, by name ("Omar" pays "Sara"). */
+  settle: { from: string; to: string; amount: bigint }[];
   /** Oldest first. */
   rows: StatementRow[];
 };
@@ -63,7 +65,7 @@ export function personStatement(s: AppState, groupId: string, personId: PersonId
 
   const settle = groupTransfers(s, groupId)
     .filter((t) => t.from === personId || t.to === personId)
-    .map((t) => ({ text: `${name(t.from)} pays ${name(t.to)}`, amount: t.amount }));
+    .map((t) => ({ from: name(t.from), to: name(t.to), amount: t.amount }));
 
   const rows: StatementRow[] = s.entries
     .filter((e) => e.groupId === groupId)
@@ -82,6 +84,7 @@ export function personStatement(s: AppState, groupId: string, personId: PersonId
             kind: 'payment',
             date: e.date,
             title: `${name(e.from)} paid ${name(e.to)}`,
+            parties: { from: name(e.from), to: name(e.to) },
             paidBy: payers.map(name).join(', '),
             total: e.total,
             share: null,
@@ -94,6 +97,7 @@ export function personStatement(s: AppState, groupId: string, personId: PersonId
           kind: 'expense',
           date: e.date,
           title: e.description,
+          parties: null,
           paidBy: payers.map(name).join(', '),
           total: e.total,
           share: mine.owed,

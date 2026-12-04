@@ -7,11 +7,11 @@ const omar: Statement = {
   personName: 'Omar',
   net: -5333n,
   balanceLine: 'Omar owes QAR 53.33 in total',
-  settle: [{ text: 'Omar pays Sara', amount: 5333n }],
+  settle: [{ from: 'Omar', to: 'Sara', amount: 5333n }],
   rows: [
-    { kind: 'expense', date: '2026-12-01', title: 'Karahi dinner', paidBy: 'Khalid', total: 10000n, share: 3333n, effect: -3333n },
-    { kind: 'expense', date: '2026-12-01', title: 'Kahramaa bill', paidBy: 'Sara', total: 24000n, share: 8000n, effect: -8000n },
-    { kind: 'expense', date: '2026-12-01', title: 'Groceries', paidBy: 'Omar', total: 9000n, share: 3000n, effect: 6000n },
+    { kind: 'expense', date: '2026-12-01', title: 'Karahi dinner', parties: null, paidBy: 'Khalid', total: 10000n, share: 3333n, effect: -3333n },
+    { kind: 'expense', date: '2026-12-01', title: 'Kahramaa bill', parties: null, paidBy: 'Sara', total: 24000n, share: 8000n, effect: -8000n },
+    { kind: 'expense', date: '2026-12-01', title: 'Groceries', parties: null, paidBy: 'Omar', total: 9000n, share: 3000n, effect: 6000n },
   ],
 };
 
@@ -23,9 +23,9 @@ test('the PDF says the balance, the settle lines and every row', () => {
     'Hisabna statement',
     'Villa 14 flatmates',
     'Made on 4 Dec 2026',
-    'Omar owes QAR 53.33 in total',
+    '<bdi>Omar</bdi> owes QAR 53.33 in total',
     'To settle',
-    'Omar pays Sara',
+    '<bdi>Omar</bdi> pays <bdi>Sara</bdi>',
     'QAR 53.33',
     'Debts are simplified: fewer payments, same totals.',
     'Activity',
@@ -43,12 +43,12 @@ test('the PDF says the balance, the settle lines and every row', () => {
 
 test('payment rows use paid and received', () => {
   const paid = statementHtml(
-    { ...omar, rows: [{ kind: 'payment', date: '2026-12-02', title: 'Omar paid Sara', paidBy: 'Omar', total: 5333n, share: null, effect: 5333n }] },
+    { ...omar, rows: [{ kind: 'payment', date: '2026-12-02', title: 'Omar paid Sara', parties: { from: 'Omar', to: 'Sara' }, paidBy: 'Omar', total: 5333n, share: null, effect: 5333n }] },
     madeOn,
   );
   expect(paid).toContain('↓ paid');
   const received = statementHtml(
-    { ...omar, rows: [{ kind: 'payment', date: '2026-12-02', title: 'Omar paid Sara', paidBy: 'Omar', total: 5333n, share: null, effect: -5333n }] },
+    { ...omar, rows: [{ kind: 'payment', date: '2026-12-02', title: 'Omar paid Sara', parties: { from: 'Omar', to: 'Sara' }, paidBy: 'Omar', total: 5333n, share: null, effect: -5333n }] },
     madeOn,
   );
   expect(received).toContain('↑ received');
@@ -78,4 +78,22 @@ test('formatDay writes day, short month and year', () => {
 test('the file name drops characters a file name cannot have', () => {
   expect(statementFileName('Flat 3/B: Doha', 'Sara')).toBe('Hisabna - Flat 3B Doha - Sara.pdf');
   expect(statementFileName('Villa 14 flatmates', 'Omar')).toBe('Hisabna - Villa 14 flatmates - Omar.pdf');
+});
+
+test('English sentences stay left to right around an Arabic name', () => {
+  const html = statementHtml(
+    {
+      ...omar,
+      personName: 'نور',
+      balanceLine: 'نور owes QAR 53.33 in total',
+      settle: [{ from: 'نور', to: 'Khalid', amount: 5333n }],
+      rows: [
+        { kind: 'payment', date: '2026-12-02', title: 'نور paid Khalid', parties: { from: 'نور', to: 'Khalid' }, paidBy: 'نور', total: 100n, share: null, effect: 100n },
+      ],
+    },
+    madeOn,
+  );
+  expect(html).toMatch(/<p class="balance[^"]*" dir="ltr">↑ <bdi>نور<\/bdi> owes QAR 53\.33 in total<\/p>/);
+  expect(html).toContain('<span dir="ltr"><bdi>نور</bdi> pays <bdi>Khalid</bdi></span>');
+  expect(html).toContain('<td dir="ltr"><bdi>نور</bdi> paid <bdi>Khalid</bdi></td>');
 });
