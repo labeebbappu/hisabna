@@ -15,7 +15,7 @@ export type EntryLine = {
   amount: bigint;
 };
 
-const METHOD_LABEL: Record<PaymentMethod, string> = {
+export const METHOD_LABEL: Record<PaymentMethod, string> = {
   fawran: 'Fawran',
   bank: 'Bank transfer',
   cash: 'Cash',
