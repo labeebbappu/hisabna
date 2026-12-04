@@ -49,6 +49,26 @@ describe('persist', () => {
     expect(deserialize(serialize(s))).toEqual(s);
   });
 
+  it('round-trips a member phone', () => {
+    const s = addMember(sample(), 'g1', 'Omar', 'p3', 5000, '+97455551234');
+    const back = deserialize(serialize(s));
+    expect(back).toEqual(s);
+    expect(back.groups[0]?.members[2]?.phone).toBe('+97455551234');
+  });
+
+  it('loads a save made before phones existed, with no phone key', () => {
+    const json = serialize(sample());
+    expect(json).not.toContain('phone');
+    const member = deserialize(json).groups[0]?.members[1] ?? {};
+    expect('phone' in member).toBe(false);
+  });
+
+  it('rejects a member phone that is not E.164', () => {
+    const raw = JSON.parse(serialize(sample()));
+    raw.groups[0].members[1].phone = '5555';
+    expectAppError(() => deserialize(JSON.stringify(raw)), 'BAD_STATE');
+  });
+
   it('round-trips the empty state', () => {
     expect(deserialize(serialize(emptyState()))).toEqual(emptyState());
   });

@@ -58,6 +58,11 @@ export function deviceDefaults(): { currency: CurrencyCode; timeZone: string } {
   });
 }
 
+/** The device's region (`QA`, `AE`…), used as the country for phone numbers written without one. */
+export function deviceRegion(): string | null {
+  return getLocales()[0]?.regionCode?.toUpperCase() ?? null;
+}
+
 export function newId(): string {
   return randomUUID();
 }

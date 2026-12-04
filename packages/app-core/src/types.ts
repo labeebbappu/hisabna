@@ -3,7 +3,15 @@ import type { EntryShare, PersonId } from '@hisabna/ledger';
 
 export type GroupType = 'home' | 'trip' | 'couple' | 'other';
 export type Profile = { id: PersonId; name: string; defaultCurrency: CurrencyCode; timeZone: string };
-export type Member = { id: PersonId; name: string; isOwner: boolean; isPlaceholder: boolean; joinedAt: number };
+/** `phone` is E.164 and only present when the member was given a number (e.g. picked from contacts). */
+export type Member = {
+  id: PersonId;
+  name: string;
+  isOwner: boolean;
+  isPlaceholder: boolean;
+  joinedAt: number;
+  phone?: string;
+};
 export type Group = {
   id: string;
   name: string;

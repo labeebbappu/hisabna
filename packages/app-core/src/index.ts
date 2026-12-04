@@ -13,6 +13,7 @@ export { AppError } from './errors.js';
 export type { AppErrorCode } from './errors.js';
 export { formatMoney, personName } from './copy.js';
 export { parseAmountField } from './amount.js';
+export { formatPhone, isE164, normalizePhone } from './phone.js';
 export type { ParsedField } from './amount.js';
 export { addMember, createGroup, emptyState, getGroup, removeMember, setProfile } from './state.js';
 export { deserialize, serialize } from './persist.js';

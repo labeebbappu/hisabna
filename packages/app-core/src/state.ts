@@ -1,6 +1,7 @@
 import type { CurrencyCode } from '@hisabna/money';
 import type { PersonId } from '@hisabna/ledger';
 import { AppError } from './errors.js';
+import { badPhone, isE164 } from './phone.js';
 import type { AppState, Group, GroupType, Profile } from './types.js';
 
 const PERSON_NAME_MAX = 40;
@@ -65,8 +66,18 @@ export function createGroup(
   return { ...s, groups: [...s.groups, group] };
 }
 
-/** Add a placeholder member: someone who has not joined yet but can be split with. */
-export function addMember(s: AppState, groupId: string, rawName: string, id: string, now: number): AppState {
+/**
+ * Add a placeholder member: someone who has not joined yet but can be split with.
+ * `phone`, when given, must already be E.164 (see normalizePhone).
+ */
+export function addMember(
+  s: AppState,
+  groupId: string,
+  rawName: string,
+  id: string,
+  now: number,
+  phone?: string,
+): AppState {
   const group = getGroup(s, groupId);
   const name = cleanName(rawName, PERSON_NAME_MAX);
   const key = name.toLowerCase();
@@ -77,10 +88,15 @@ export function addMember(s: AppState, groupId: string, rawName: string, id: str
       `There is already a member called ${existing.name}. Use a different name, e.g. ${name} 2.`,
     );
   }
+  if (phone !== undefined) {
+    if (!isE164(phone)) throw badPhone();
+    const holder = group.members.find((m) => m.phone === phone);
+    if (holder) throw new AppError('DUPLICATE_PHONE', `${holder.name} already has this number in this group.`);
+  }
   if (group.members.length >= GROUP_MEMBERS_MAX) {
     throw new AppError('GROUP_FULL', `A group can have up to ${GROUP_MEMBERS_MAX} members.`);
   }
-  const member = { id, name, isOwner: false, isPlaceholder: true, joinedAt: now };
+  const member = { id, name, isOwner: false, isPlaceholder: true, joinedAt: now, ...(phone === undefined ? {} : { phone }) };
   return replaceGroup(s, { ...group, members: [...group.members, member] });
 }
 

@@ -2,6 +2,8 @@ export type AppErrorCode =
   | 'NAME_REQUIRED'
   | 'NAME_TOO_LONG'
   | 'DUPLICATE_MEMBER'
+  | 'BAD_PHONE'
+  | 'DUPLICATE_PHONE'
   | 'GROUP_FULL'
   | 'MEMBER_IN_USE'
   | 'UNKNOWN_GROUP'
