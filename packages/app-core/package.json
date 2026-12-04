@@ -1,0 +1,26 @@
+{
+  "name": "@hisabna/app-core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hisabna/ledger": "workspace:*",
+    "@hisabna/money": "workspace:*"
+  },
+  "devDependencies": {
+    "@hisabna/config-eslint": "workspace:*",
+    "@hisabna/config-ts": "workspace:*",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

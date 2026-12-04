@@ -45,14 +45,53 @@ Plan: docs/superpowers/plans/2026-12-03-mobile-one-phone-cycle.md
 Design: docs/superpowers/specs/2026-12-03-mobile-one-phone-cycle-design.md
 Auth: this cycle is guest mode, the first auth deliverable; `profile.id` is the guest identity (design decision 12). Email and password sign-in with an emailed code comes next.
 
+Tasks were built on stream branches and merged into `feat/mobile-one-phone`; only that branch becomes a PR.
+
 | # | Task | Branch | Status |
 |---|---|---|---|
-| 1 | app-core: state, actions, persistence | feat/app-core-state | not started |
-| 2 | app-core: keypad and expense draft | feat/app-core-draft | not started |
-| 3 | app-core: balances, home summary, payments | feat/app-core-balances | not started |
-| 4 | mobile foundation: Expo, theme, UI kit, store | feat/mobile-foundation | not started |
-| 5 | Profile and Home | feat/mobile-onboarding | not started |
-| 6 | New group and Add members | feat/mobile-onboarding | not started |
-| 7 | Add expense, Paid by, Split | feat/mobile-add-expense | not started |
-| 8 | Group, Balances, Record a payment | feat/mobile-settle | not started |
-| 9 | Full-cycle test and device run | test/mobile-cycle | not started |
+| 1 | app-core: state, actions, persistence | feat/mobile-one-phone | done |
+| 2 | app-core: keypad and expense draft | feat/mobile-one-phone | done |
+| 3 | app-core: balances, home summary, payments | feat/mobile-one-phone | done |
+| 4 | mobile foundation: Expo, theme, UI kit, store | feat/mobile-one-phone | done |
+| 5 | Profile and Home | feat/mobile-one-phone | done |
+| 6 | New group and Add members | feat/mobile-one-phone | done |
+| 7 | Add expense, Paid by, Split | feat/mobile-one-phone | done |
+| 8 | Group, Balances, Record a payment | feat/mobile-one-phone | done |
+| 9 | Full-cycle test and device run | feat/mobile-one-phone | done (cycle test passes, iOS export bundles; the manual walkthrough on a device is still owed) |
+
+## Deferred and open questions
+
+Open product questions:
+- T31 overpay sentence ("…Ali will then owe Sara QAR 20.00.") is wrong in groups of 3+ when Simplify reroutes; suggest "You will then be owed QAR 20.00."
+- Copy to sign off: "Settled up" on a Home card; "Settled groups (N)"; Profile label "Name"; the phone sentence dropped from Profile under guest mode.
+- A new group with no entries reads "Settled up" on its Home card.
+- Unreadable saved state recovers silently to first-run Profile.
+- Sign in and Enter code mockups need a redraw for email auth.
+- Group "Your balance" card when You have several debts in the group: how to summarise them is a product call, left as is.
+
+Owed:
+- Manual device walkthrough of the cycle, plus a kill/reopen persistence check.
+- Watch for double SafeAreaView padding and missing KeyboardAvoidingView on the Paid by / Split amount fields.
+
+Deferred follow-ups:
+- Discard-expense confirm on Close (screen 06).
+- Persistence banner for the `blocked` state says "keep the app open"; restarting is the real fix.
+- Overpay warning uses the error-tone Banner; it needs a warning tone.
+- Rounding-note wording when 1 unit is left over ("first people … 0.01 each").
+- Duplicated UI helpers (length, close/back, pill style, CreateIcon, membersInOrder): move to src/ui and app-core.
+- Members Add has no onSubmitEditing; removeError is not cleared on typing.
+- Balances transfer card: accessibilityLabel on a non-accessible View.
+- lightningcss-* licence prefix is broad.
+- app.json template leftovers; icon attribution before any store build.
+- Open jest handles ("worker failed to exit gracefully"); investigate with `--detectOpenHandles`.
+- Test gaps: default currency chip selection; "edit keeps id" screen test; cycle.test:43 `[0]` ambiguity; assert Flat absent before expanding; personName 'Unknown'; NO_PROFILE in addExpense.
+- deserialize doesn't check date shape.
+
+Data-model naming map (app-core local store → docs/data-model.md, for the later sync task):
+- `Entry.kind` vs `type`.
+- PaymentMethod 'bank' | 'other' vs 'iban'.
+- `Group.currency` vs `base_currency`.
+- GroupType has no 'work'.
+- `Member.isPlaceholder` vs `Participant.kind`.
+- No `join_seq`.
+- State is version 1, so a migration is possible.

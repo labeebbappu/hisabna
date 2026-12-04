@@ -20,6 +20,7 @@ Mockups live in a private design canvas (not linked here). The design system is 
 | 10 | Re-run handbook check on changed screens | not started | Use `screens.md` as the checklist. |
 | 11 | Pull request into `dev` | done | PR #5, rebased on `dev`, reviewed with `/code-review`. |
 | 12 | Screen export with companion docs | done | `docs/screens`: 85 PNGs, one `.md` per screen, README index. |
+| 13 | Mockups built in the mobile app (one-phone cycle) | done | Built in `apps/mobile` and covered by the mobile tests: 12 Profile; 04 Home and 20 Empty home; 14 New group; 36 Add members (names only); 05 Group with 84, 85 (empty and settled); 06 Add expense; 34, 72 Paid by; 07, 30, 70 Split (Equal and Exact); 08 Balances; 09, 74 Record a payment. English only, data on the phone. |
 
 ## Decisions needed
 
