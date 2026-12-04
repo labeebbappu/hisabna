@@ -151,6 +151,13 @@ function checkDescription(raw: string): string | null {
   return null;
 }
 
+/** For an Equal split, the included people in member order; nothing for Exact. */
+function splitWithOf(split: SplitInput, group: Group): { splitWith?: PersonId[] } {
+  if (split.method !== 'equal') return {};
+  const chosen = new Set(split.included);
+  return { splitWith: membersInOrder(group).filter((m) => chosen.has(m.id)).map((m) => m.id) };
+}
+
 /** A fresh draft: paid by me, split equally between every member. */
 export function newDraft(group: Group, me: PersonId, today: string): ExpenseDraft {
   return {
@@ -242,6 +249,8 @@ export function addExpense(s: AppState, groupId: string, draft: ExpenseDraft, id
     shares: check.shares,
     description: draft.description.trim(),
     splitMethod: draft.split.method,
+    ...splitWithOf(draft.split, group),
+    history: [{ at: now, kind: 'added' }],
   };
   return { ...s, entries: [...s.entries, entry] };
 }

@@ -1,5 +1,8 @@
 export type {
   AppState,
+  Change,
+  ChangeField,
+  HistoryEvent,
   Entry,
   ExpenseEntry,
   Group,

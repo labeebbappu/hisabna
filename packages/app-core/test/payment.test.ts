@@ -114,6 +114,7 @@ describe('recordPayment', () => {
         { personId: ME, paid: 4334n, owed: 0n },
         { personId: SARA, paid: 0n, owed: 4334n },
       ],
+      history: [{ at: 10000 + nextId, kind: 'added' }],
     });
   });
 

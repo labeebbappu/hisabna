@@ -21,8 +21,28 @@ export type Group = {
   members: Member[];
 };
 export type PaymentMethod = 'fawran' | 'bank' | 'cash' | 'other';
-type EntryBase = { id: string; groupId: string; total: bigint; date: string; createdAt: number; shares: EntryShare[] };
-export type ExpenseEntry = EntryBase & { kind: 'expense'; description: string; splitMethod: 'equal' | 'exact' };
+export type ChangeField = 'amount' | 'description' | 'paidBy' | 'split';
+/** One changed field of an edit; `from`/`to` are the texts the screen shows ("QAR 100.00", "Equally · 3 people"). */
+export type Change = { field: ChangeField; from: string; to: string };
+export type HistoryEvent = { at: number; kind: 'added' | 'edited' | 'deleted' | 'restored'; changes?: Change[] };
+/** `deletedAt` is set while the entry is deleted. `history` is absent on entries saved before it existed. */
+type EntryBase = {
+  id: string;
+  groupId: string;
+  total: bigint;
+  date: string;
+  createdAt: number;
+  shares: EntryShare[];
+  deletedAt?: number;
+  history?: HistoryEvent[];
+};
+/** `splitWith`: an Equal split's people in member order (share rows drop people whose share is 0). */
+export type ExpenseEntry = EntryBase & {
+  kind: 'expense';
+  description: string;
+  splitMethod: 'equal' | 'exact';
+  splitWith?: PersonId[];
+};
 export type PaymentEntry = EntryBase & { kind: 'payment'; from: PersonId; to: PersonId; method: PaymentMethod };
 export type Entry = ExpenseEntry | PaymentEntry;
 export type AppState = { version: 1; profile: Profile | null; groups: Group[]; entries: Entry[] };

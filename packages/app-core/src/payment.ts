@@ -71,6 +71,7 @@ export function recordPayment(s: AppState, input: PaymentInput, id: string, now:
       { personId: input.from, paid: amount, owed: 0n },
       { personId: input.to, paid: 0n, owed: amount },
     ],
+    history: [{ at: now, kind: 'added' }],
   };
   return { ...s, entries: [...s.entries, entry] };
 }

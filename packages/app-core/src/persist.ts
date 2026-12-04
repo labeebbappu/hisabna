@@ -2,12 +2,14 @@ import { isCurrencyCode } from '@hisabna/money';
 import type { EntryShare } from '@hisabna/ledger';
 import { AppError } from './errors.js';
 import { isE164 } from './phone.js';
-import type { AppState, Entry, Group, Member, Profile } from './types.js';
+import type { AppState, Change, Entry, Group, HistoryEvent, Member, Profile } from './types.js';
 
 const BIGINT_TEXT = /^-?\d+$/;
 const GROUP_TYPES: readonly string[] = ['home', 'trip', 'couple', 'other'];
 const PAYMENT_METHODS: readonly string[] = ['fawran', 'bank', 'cash', 'other'];
 const SPLIT_METHODS: readonly string[] = ['equal', 'exact'];
+const HISTORY_KINDS: readonly string[] = ['added', 'edited', 'deleted', 'restored'];
+const CHANGE_FIELDS: readonly string[] = ['amount', 'description', 'paidBy', 'split'];
 
 type Obj = Record<string, unknown>;
 
@@ -98,6 +100,20 @@ function readShare(x: unknown): EntryShare {
   return { personId: str(o.personId), paid: big(o.paid), owed: big(o.owed) };
 }
 
+function readChange(x: unknown): Change {
+  const o = obj(x);
+  return { field: oneOf(o.field, CHANGE_FIELDS), from: str(o.from), to: str(o.to) };
+}
+
+function readHistoryEvent(x: unknown): HistoryEvent {
+  const o = obj(x);
+  return {
+    at: num(o.at),
+    kind: oneOf(o.kind, HISTORY_KINDS),
+    ...(o.changes === undefined ? {} : { changes: arr(o.changes).map(readChange) }),
+  };
+}
+
 function readEntry(x: unknown): Entry {
   const o = obj(x);
   const base = {
@@ -107,9 +123,17 @@ function readEntry(x: unknown): Entry {
     date: str(o.date),
     createdAt: num(o.createdAt),
     shares: arr(o.shares).map(readShare),
+    ...(o.deletedAt === undefined ? {} : { deletedAt: num(o.deletedAt) }),
+    ...(o.history === undefined ? {} : { history: arr(o.history).map(readHistoryEvent) }),
   };
   if (o.kind === 'expense') {
-    return { ...base, kind: 'expense', description: str(o.description), splitMethod: oneOf(o.splitMethod, SPLIT_METHODS) };
+    return {
+      ...base,
+      kind: 'expense',
+      description: str(o.description),
+      splitMethod: oneOf(o.splitMethod, SPLIT_METHODS),
+      ...(o.splitWith === undefined ? {} : { splitWith: arr(o.splitWith).map(str) }),
+    };
   }
   if (o.kind === 'payment') {
     return { ...base, kind: 'payment', from: str(o.from), to: str(o.to), method: oneOf(o.method, PAYMENT_METHODS) };
@@ -145,6 +169,7 @@ function checkPeople(groups: Group[], entries: Entry[]): void {
     const members = membersOf.get(e.groupId) ?? bad();
     const people = e.shares.map((sh) => sh.personId);
     if (e.kind === 'payment') people.push(e.from, e.to);
+    else if (e.splitWith) people.push(...e.splitWith);
     if (!people.every((id) => members.has(id))) bad();
   }
 }
