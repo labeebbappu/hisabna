@@ -19,9 +19,12 @@ test('lists the payments to settle, with Settle up only on mine', async () => {
 test("shows each person's balance in words", async () => {
   await save(villa14());
   await renderRouter('./app', { initialUrl: `/groups/${GROUP_ID}/balances` });
-  expect(await screen.findByText('Sara gets back QAR 96.67 in total')).toBeTruthy();
-  expect(screen.getByText('You owe QAR 43.34 in total')).toBeTruthy();
-  expect(screen.getByText('Omar owes QAR 53.33 in total')).toBeTruthy();
+  // Each row reads the full sentence; on screen it is the name, the amount and a short verb.
+  expect(await screen.findByLabelText('Sara gets back QAR 96.67 in total')).toBeTruthy();
+  expect(screen.getByLabelText('You owe QAR 43.34 in total')).toBeTruthy();
+  expect(screen.getByLabelText('Omar owes QAR 53.33 in total')).toBeTruthy();
+  expect(screen.getByText('↓ Gets back')).toBeTruthy();
+  expect(screen.getByText('↑ Owe')).toBeTruthy();
   expect(screen.getByText('Simplify debts')).toBeTruthy();
   expect(screen.getByText('Hisabna records payments. Money moves in your bank app or Fawran.')).toBeTruthy();
 });
