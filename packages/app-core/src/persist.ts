@@ -124,10 +124,19 @@ export function deserialize(json: string): AppState {
   }
   const o = obj(raw);
   if (o.version !== 1) bad();
-  return {
-    version: 1,
-    profile: readProfile(o.profile),
-    groups: arr(o.groups).map(readGroup),
-    entries: arr(o.entries).map(readEntry),
-  };
+  const groups = arr(o.groups).map(readGroup);
+  const entries = arr(o.entries).map(readEntry);
+  checkPeople(groups, entries);
+  return { version: 1, profile: readProfile(o.profile), groups, entries };
+}
+
+/** Every person an entry names (shares, payment from/to) must be a member of the entry's group. */
+function checkPeople(groups: Group[], entries: Entry[]): void {
+  const membersOf = new Map(groups.map((g) => [g.id, new Set(g.members.map((m) => m.id))]));
+  for (const e of entries) {
+    const members = membersOf.get(e.groupId) ?? bad();
+    const people = e.shares.map((sh) => sh.personId);
+    if (e.kind === 'payment') people.push(e.from, e.to);
+    if (!people.every((id) => members.has(id))) bad();
+  }
 }

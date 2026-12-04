@@ -72,4 +72,31 @@ describe('persist', () => {
     const badKind = serialize(sample()).replace('"kind":"payment"', '"kind":"refund"');
     expectAppError(() => deserialize(badKind), 'BAD_STATE');
   });
+
+  it('rejects an entry whose group does not exist', () => {
+    const s = sample();
+    const orphan = { ...s, entries: s.entries.map((e) => ({ ...e, groupId: 'gone' })) };
+    expectAppError(() => deserialize(serialize(orphan)), 'BAD_STATE');
+  });
+
+  it('rejects an expense share for someone who is not in the group', () => {
+    const bad = serialize(sample()).replace('{"personId":"p2","paid":"0","owed":"1"}', '{"personId":"ghost","paid":"0","owed":"1"}');
+    expect(bad).toContain('ghost');
+    expectAppError(() => deserialize(bad), 'BAD_STATE');
+  });
+
+  it('rejects a payment from or to someone who is not in the group', () => {
+    const badFrom = serialize(sample()).replace('"from":"p2"', '"from":"ghost"');
+    expect(badFrom).toContain('ghost');
+    expectAppError(() => deserialize(badFrom), 'BAD_STATE');
+    const badTo = serialize(sample()).replace('"to":"me"', '"to":"ghost"');
+    expect(badTo).toContain('ghost');
+    expectAppError(() => deserialize(badTo), 'BAD_STATE');
+  });
+
+  it('rejects a payment share for someone who is not in the group', () => {
+    const bad = serialize(sample()).replace('{"personId":"p2","paid":"1","owed":"0"}', '{"personId":"ghost","paid":"1","owed":"0"}');
+    expect(bad).toContain('ghost');
+    expectAppError(() => deserialize(bad), 'BAD_STATE');
+  });
 });
