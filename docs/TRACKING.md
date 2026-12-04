@@ -123,3 +123,9 @@ shared with expo-sharing, named "Hisabna - <group> - <person>.pdf") shows their 
 they are part of and every entry they paid into or owed on, with a Balance row that equals the headline. The PDF
 names everyone by name. Moves a per-person PDF statement into v1 (HANDOFF updated); other export formats stay out.
 Known: on the iOS simulator the share menu takes about 6–8 s to appear; "Preparing…" stays while the menu is open.
+
+# CI: ledger test timeout
+
+Branch: `fix/ledger-test-timeout`. The ledger's exhaustive and property tests take under a second alone but timed
+out at 5.7 s on CI (PR #12), where turbo runs every package's lint, typecheck and tests at once. The ledger test
+timeout is now 30 s (`packages/ledger/vitest.config.ts`). Done.
