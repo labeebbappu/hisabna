@@ -10,23 +10,26 @@ export function Chip({
   selected,
   onPress,
   icon,
+  disabled = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   icon?: IconName;
+  disabled?: boolean;
 }) {
   return (
     <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       scaleTo={0.94}
       onPress={() => {
         haptic.select();
         onPress();
       }}
-      style={(pressed) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}
+      style={(pressed) => [styles.chip, selected && styles.selected, pressed && styles.pressed, disabled && styles.disabled]}
     >
       <View style={styles.content}>
         {selected ? (
@@ -54,6 +57,7 @@ const styles = StyleSheet.create({
   content: { flexDirection: 'row', alignItems: 'center', gap: space['space-2'] },
   selected: { backgroundColor: colors.accent },
   pressed: { opacity: 0.9 },
+  disabled: { opacity: 0.4 },
   text: { ...type['body-sm'], fontWeight: '700', color: colors.text },
   selectedText: { color: colors['on-accent'] },
 });

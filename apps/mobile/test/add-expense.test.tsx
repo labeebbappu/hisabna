@@ -2,7 +2,8 @@ import { deserialize } from '@hisabna/app-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { STATE_KEY } from '../src/store';
-import { GROUP_ID, groupState, pressKeys, saveState } from './helpers/expense';
+import { createGroup, emptyState, setProfile } from '@hisabna/app-core';
+import { GROUP_ID, groupState, ME, pressKeys, saveState } from './helpers/expense';
 import { doubleTap } from './helpers/double-tap';
 
 const NEW = `/groups/${GROUP_ID}/expense/new`;
@@ -15,8 +16,11 @@ beforeEach(async () => {
 test('shows the group, the defaults and the equal split preview', async () => {
   await renderRouter('./app', { initialUrl: NEW });
   expect(await screen.findByText('Villa 14 flatmates')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Paid by You' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Split equally · 3 people' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'You' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'Other' })).not.toBeSelected();
+  expect(screen.getByRole('button', { name: 'Multiple' })).not.toBeSelected();
+  expect(screen.getByText('Split equally between everyone · 3 people')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Split/ })).toBeNull();
   expect(screen.getByRole('button', { name: 'Save expense' })).toBeDisabled();
 
   await pressKeys(['1', '0', '0']);
@@ -98,4 +102,84 @@ test('80 emoji fit in the description: length counts characters, not UTF-16 unit
   await fireEvent.changeText(field, '\u{1F355}'.repeat(80));
   expect(screen.queryByText('Use 80 characters or fewer.')).toBeNull();
   expect(screen.getByRole('button', { name: 'Save expense' })).toBeEnabled();
+});
+
+const savedEntries = async () => deserialize((await AsyncStorage.getItem(STATE_KEY)) ?? '').entries;
+
+async function startDinner(keys: string[]) {
+  await renderRouter('./app', { initialUrl: NEW });
+  await screen.findByText('Villa 14 flatmates');
+  await pressKeys(keys);
+  await fireEvent.changeText(screen.getByLabelText('Description'), 'Dinner');
+}
+
+test('Other: choosing Sara makes her the payer; You switches back', async () => {
+  await startDinner(['9', '0']);
+  await fireEvent.press(screen.getByRole('button', { name: 'Other' }));
+  expect(await screen.findByText('Who paid?')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Sara' }));
+  expect(await screen.findByRole('button', { name: 'Sara' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'You' })).not.toBeSelected();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'You' }));
+  expect(screen.getByRole('button', { name: 'You' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'Other' })).not.toBeSelected();
+});
+
+test('Other lists every member but you, and Cancel changes nothing', async () => {
+  await startDinner(['9', '0']);
+  await fireEvent.press(screen.getByRole('button', { name: 'Other' }));
+  await screen.findByText('Who paid?');
+  expect(screen.getByRole('button', { name: 'Sara' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Omar' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('button', { name: 'You' })).toBeSelected();
+});
+
+test('Multiple: Sara 150 and You 50 of 200 saves both payers and splits between all three', async () => {
+  await startDinner(['2', '0', '0']);
+  await fireEvent.press(screen.getByRole('button', { name: 'Multiple' }));
+  expect(await screen.findByText('Who paid?')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Sara' }));
+  await fireEvent.changeText(screen.getByLabelText('You paid'), '50');
+  await fireEvent.changeText(screen.getByLabelText('Sara paid'), '150');
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  expect(await screen.findByRole('button', { name: '2 people' })).toBeSelected();
+  await fireEvent.press(screen.getByRole('button', { name: 'Save expense' }));
+  await waitFor(() => expect(screen).toHavePathname(`/groups/${GROUP_ID}`));
+  const [e] = await savedEntries();
+  const paid = Object.fromEntries((e?.shares ?? []).map((x) => [x.personId, x.paid]));
+  expect(paid).toEqual({ me: 5000n, sara: 15000n, omar: 0n });
+  const owed = (e?.shares ?? []).map((x) => x.owed);
+  expect(owed.every((o) => o > 0n)).toBe(true);
+  expect(owed.reduce((a, b) => a + b, 0n)).toBe(20000n);
+  expect(e?.kind === 'expense' ? e.splitWith : null).toEqual([ME, 'sara', 'omar']);
+});
+
+test('after Multiple, pressing You saves you as the only payer', async () => {
+  await startDinner(['2', '0', '0']);
+  await fireEvent.press(screen.getByRole('button', { name: 'Multiple' }));
+  await screen.findByText('Who paid?');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Sara' }));
+  await fireEvent.changeText(screen.getByLabelText('You paid'), '50');
+  await fireEvent.changeText(screen.getByLabelText('Sara paid'), '150');
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'You' }));
+  expect(screen.getByRole('button', { name: 'Multiple' })).not.toBeSelected();
+  await fireEvent.press(screen.getByRole('button', { name: 'Save expense' }));
+  await waitFor(() => expect(screen).toHavePathname(`/groups/${GROUP_ID}`));
+  const [e] = await savedEntries();
+  expect(e?.shares.find((x) => x.personId === ME)?.paid).toBe(20000n);
+  expect(e?.shares.filter((x) => x.paid > 0n)).toHaveLength(1);
+});
+
+test('in a group of one, Other and Multiple are off', async () => {
+  let s = setProfile(emptyState(), { id: ME, name: 'Labeeb', defaultCurrency: 'QAR', timeZone: 'Asia/Qatar' });
+  s = createGroup(s, { name: 'Just me', type: 'home', currency: 'QAR' }, GROUP_ID, 1000);
+  await saveState(s);
+  await renderRouter('./app', { initialUrl: NEW });
+  await screen.findByText('Just me');
+  expect(screen.getByRole('button', { name: 'Other' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Multiple' })).toBeDisabled();
+  expect(screen.getByText('Split equally between everyone · 1 person')).toBeTruthy();
 });

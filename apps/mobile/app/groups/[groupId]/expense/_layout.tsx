@@ -2,7 +2,7 @@ import { Stack, useGlobalSearchParams, useLocalSearchParams } from 'expo-router'
 import { DraftProvider } from '@/draft';
 import { colors } from '@/theme';
 
-/** The Add and Edit expense flows (amount, Paid by, Split) share one stack so its draft can live above the three screens. */
+/** The Add and Edit expense flows (the form and Paid by) share one stack so its draft can live above both screens. */
 export default function ExpenseLayout() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   // Edit expense passes the saved expense's id; it is read once, when the flow opens.
