@@ -1,5 +1,7 @@
 # Split: Exact amounts
 
+> **Removed 2026-12-05:** every bill splits equally between everyone in the group, so the app has no split choices. Kept for reference.
+
 ![Split: Exact amounts](30-SplitExact.png)
 
 **Screen ID:** State of S-EXP-SPLIT (Exact tab). **Flow:** Add an expense.

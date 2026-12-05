@@ -2,6 +2,8 @@
 
 ![Edit expense (S-EXP-EDIT)](35-EditExpense.png)
 
+**Picture:** screenshot of the app on the iPhone simulator, 2026-12-05 (replaces the design-canvas mockup).
+
 **Screen ID:** S-EXP-EDIT. **Flow:** Edit an expense.
 
 ## Purpose
@@ -9,22 +11,21 @@ Change any field of an existing expense. The screen previews how each person's b
 
 ## How you get here and where it goes
 - From: Expense detail (S-EXP-02), Edit.
-- To: Expense detail on "Save changes" or close. If someone else changed a money field first, to Review conflicting edits. If the amount changes on an unequal split, see Edit expense, shares rescaled.
+- To: Expense detail on "Save changes" or close. If someone else changed a money field first, to Review conflicting edits.
 
 ## Components
 - **Close button** and title "Edit expense".
-- **Amount field**: QAR 120.00.
-- **Description field**: "Karahi dinner".
-- **Paid by chip**: "You".
-- **Split chip**: "Equally · 3 people".
-- **"What will change" card**: "Sara owes you" 33.33 → 40.00; "Omar owes you" 33.33 → 40.00 (old value muted); caption "Everyone in the group is notified. The change is saved in the log."
-- **Conflict note**: "If someone else changed the amount or split while you were editing, you'll see both versions and choose."
-- **Save changes**: primary button.
+- **Amount**: QAR 120 with the blinking cursor (scrolled up out of view in the picture).
+- **Description field**: "Karak and chips".
+- **Paid by**: You (selected), Other, Multiple, as on Add expense.
+- **Split line**: "Split equally between everyone · 4 people"; preview "Noor 30.00 · Ali 30.00 · Fatima 30.00 · You 30.00".
+- **"What will change" card**: each changed line struck through, then the new one: "You paid QAR 90.00 and owe QAR 30.00" → "You paid QAR 120.00 and owe QAR 30.00"; "Fatima is not in this expense" → "Fatima owes QAR 30.00".
+- **Save changes**: primary button, on only when something changed.
 
 ## Business logic
 - The form is the Add expense form, prefilled [handbook S-EXP-EDIT].
 - Owner and Editor can edit; roles are Owner and Editor only in the MVP; the server returns 403 for forbidden actions [spec §9] [HANDOFF §3]. Lock mode (T23) is v1 [spec §9].
-- Amount change on an unequal split: exact amounts scale by the same ratio; percentages and shares stay; banner "Shares were rescaled to the new total. Check them before saving." [handbook S-EXP-EDIT] [T18] [copy.md].
+- Every edit splits equally between today's members (decided 2026-12-05). An expense split between only some people (here 3 of 4: Fatima joined later) is re-split to everyone when edited, and the card shows it before saving. The rescaling of unequal splits (T18) no longer applies.
 - Same blocking messages as Add expense when split or payers are invalid [handbook S-EXP-EDIT].
 - On save: version + 1, balances recomputed [handbook S-EXP-EDIT] [HANDOFF §3 invariant 7].
 - A system change-log comment lists every changed field old → new [T19]; two edits within 60 s merge into one log entry and one notification [T20] [spec §7 rule 6].

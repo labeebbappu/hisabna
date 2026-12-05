@@ -1,5 +1,7 @@
 # Split: Shares
 
+> **Removed 2026-12-05:** every bill splits equally between everyone in the group, so the app has no split choices. Kept for reference.
+
 ![Split: Shares](32-SplitShares.png)
 
 **Screen ID:** State of S-EXP-SPLIT (Shares tab). **Flow:** Add an expense.

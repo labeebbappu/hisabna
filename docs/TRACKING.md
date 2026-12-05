@@ -154,3 +154,5 @@ it between today's members. A blinking cursor follows the amount on Add/Edit exp
 Reduce motion, hidden from screen readers).
 
 Owed: device check of the three buttons, the sheet and the cursor (simulator and Android).
+
+Docs (2026-12-05): `docs/screens` pictures 06, 09, 34, 35 and 72 retaken as iPhone simulator screenshots of the app, new 86 (Paid by: Other) and 87 (Add expense, two payers); split screens 07, 30–33, 70, 71 and 73 marked removed; 26, 67 and 76 note the new form.

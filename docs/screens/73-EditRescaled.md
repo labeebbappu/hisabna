@@ -1,5 +1,7 @@
 # Edit expense, shares rescaled
 
+> **Removed 2026-12-05:** every bill splits equally between everyone in the group, so the app has no split choices. Kept for reference.
+
 ![Edit expense, shares rescaled](73-EditRescaled.png)
 
 **Screen ID:** State of S-EXP-EDIT. **Flow:** Edit expense

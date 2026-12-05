@@ -1,5 +1,7 @@
 # Web: add expense as a guest
 
+> **Update 2026-12-05:** the built Add expense form has no split chip. Paid by is You / Other / Multiple, and every bill splits equally between everyone. See [06-AddExpense.md](06-AddExpense.md).
+
 ![Web: add expense as a guest](67-WebAddExpense.png)
 
 **Screen ID:** State of S-WEB-JOIN (after joining), using the S-EXP-01 rules. **Flow:** Guest on the web

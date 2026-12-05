@@ -32,7 +32,7 @@ The spec wins where they differ. The mockups follow the spec on these; confirm e
 | S-GRP-INV | Invite | Invite | no |
 | S-GRP-SET | Group settings | Group settings | no |
 | S-EXP-01 | Add expense | Add expense | Add expense |
-| S-EXP-SPLIT | Split options | Split options (Equal), Split: Exact amounts, Percent, Shares, Adjustment; Paid by: multiple payers | no |
+| S-EXP-SPLIT | Split options | Removed 2026-12-05 (every bill splits equally between everyone). Paid by: multiple payers now opens from Add expense's Multiple button | no |
 | S-EXP-EDIT | Edit expense | Edit expense | no |
 | S-EXP-02 | Expense detail | Expense detail | no |
 | S-BAL-01 | Balances | Balances | Balances |

@@ -2,6 +2,8 @@
 
 ![Record a payment (S-SET-02)](09-Settle.png)
 
+**Picture:** screenshot of the app on the iPhone simulator, 2026-12-05 (replaces the design-canvas mockup).
+
 **Screen ID:** S-SET-02 (Record a payment). **Flow:** Settle up
 
 ## Purpose
@@ -16,12 +18,11 @@ Record a repayment made outside the app (Fawran, bank, cash), with the payee's p
 
 ## Components
 - **Top bar**: back, title "Record a payment".
-- **Header**: Sara's avatar, "You pay Sara", amount QAR 43.34.
-- **Method chips**: label "How did you pay?"; Fawran (selected), Bank transfer, Cash, Other.
-- **Payee details card**: "Sara's payment details"; Fawran alias "sara.q" with Copy; IBAN "QA58 EXMP 0000 1234 5678 9012 3456 7" with Copy. Both shown left-to-right.
-- **Info card**: "Hisabna doesn't move money. Pay in your bank app, then record it here. Sara will be asked to confirm."
-- **Record payment of QAR 43.34** (primary).
-- **Not yet** (ghost).
+- **Header**: Noor's avatar, "Noor pays you", amount QAR 30.00 with a blinking cursor after the digits (the amount is typed on the number pad; solid when Reduce motion is on).
+- **Method chips**: label "How was it paid?" ("How did you pay?" when you pay); Fawran (selected), Bank transfer, Cash, Other.
+- **Info card** (scrolls under the pad): "Hisabna doesn't move money. Pay in your bank app, then record it here."
+- **Number pad**, **Record payment of QAR 30.00** (primary) and **Not yet** (outline).
+- Not built yet (from the mockup): the payee's payment details card with Copy buttons, and "Sara will be asked to confirm".
 
 ## Business logic
 - The form shows payer and payee (both tappable), amount (full debt, editable), currency, date, method Cash / Fawran / Bank transfer / Other, note and proof photo [handbook S-SET-02].
