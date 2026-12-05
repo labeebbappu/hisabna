@@ -156,3 +156,5 @@ Reduce motion, hidden from screen readers).
 Owed: device check of the three buttons, the sheet and the cursor (simulator and Android).
 
 Docs (2026-12-05): `docs/screens` pictures 06, 09, 34, 35 and 72 retaken as iPhone simulator screenshots of the app, new 86 (Paid by: Other) and 87 (Add expense, two payers); split screens 07, 30–33, 70, 71 and 73 marked removed; 26, 67 and 76 note the new form.
+
+Form focus (2026-12-05): typing the description hides the amount cursor (one cursor at a time); while the on-screen keyboard is up the number pad steps aside (a hardware keyboard keeps it); tapping the amount closes the keyboard. Form errors sit under the amount so the pad never hides them. Edit expense shows "See what will change ⌄" above the pad while the card is out of view; it scrolls to the card.

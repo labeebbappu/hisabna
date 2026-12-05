@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { STATE_KEY } from '../src/store';
 import { doubleTap } from './helpers/double-tap';
+import { mockKeyboard } from './helpers/keyboard';
 import { pressKeys } from './helpers/expense';
 import { GROUP_ID, ME, noEntries, SARA, save, villa14 } from './helpers/settle';
 
@@ -145,4 +146,27 @@ test('editing a bill two people paid shows Multiple as 2 people, unchanged', asy
   await screen.findByText('Edit expense');
   expect(screen.getByRole('button', { name: '2 people' })).toBeSelected();
   expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+});
+
+test('when the What will change card is out of view, a button above the pad scrolls to it', async () => {
+  const kb = mockKeyboard();
+  await save(villa14());
+  await renderRouter('./app', { initialUrl: EDIT('karahi') });
+  await screen.findByText('Edit expense');
+  expect(screen.queryByRole('button', { name: 'See what will change' })).toBeNull();
+  await retype(['1', '2', '0']);
+  // Lay out a short viewport with the card below it.
+  await fireEvent(screen.getByTestId('expense-form-scroll'), 'layout', { nativeEvent: { layout: { height: 300 } } });
+  await fireEvent(screen.getByTestId('form-extra'), 'layout', { nativeEvent: { layout: { y: 500, height: 200 } } });
+  const hint = screen.getByRole('button', { name: 'See what will change' });
+  // While the on-screen keyboard is up the hint steps aside with the pad.
+  await kb.show();
+  expect(screen.queryByRole('button', { name: 'See what will change' })).toBeNull();
+  await kb.hide();
+  kb.restore();
+  await fireEvent.press(hint);
+  await fireEvent.scroll(screen.getByTestId('expense-form-scroll'), {
+    nativeEvent: { contentOffset: { y: 420 }, contentSize: { height: 720 }, layoutMeasurement: { height: 300 } },
+  });
+  expect(screen.queryByRole('button', { name: 'See what will change' })).toBeNull();
 });

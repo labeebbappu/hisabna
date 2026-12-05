@@ -10,6 +10,8 @@ export function TextField({
   maxLength,
   onSubmitEditing,
   returnKeyType,
+  onFocus,
+  onBlur,
 }: {
   label: string;
   value: string;
@@ -18,6 +20,8 @@ export function TextField({
   maxLength?: number;
   onSubmitEditing?: () => void;
   returnKeyType?: ReturnKeyTypeOptions;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -29,8 +33,14 @@ export function TextField({
         value={value}
         onChangeText={onChangeText}
         maxLength={maxLength}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onFocus={() => {
+          setFocused(true);
+          onFocus?.();
+        }}
+        onBlur={() => {
+          setFocused(false);
+          onBlur?.();
+        }}
         onSubmitEditing={onSubmitEditing}
         returnKeyType={returnKeyType}
         // Return runs onSubmitEditing; keep the keyboard up when it does (adding several names in a row).
