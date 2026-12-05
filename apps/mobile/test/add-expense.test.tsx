@@ -1,12 +1,16 @@
 import { deserialize } from '@hisabna/app-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { Keyboard } from 'react-native';
+import { mockKeyboard } from './helpers/keyboard';
 import { STATE_KEY } from '../src/store';
 import { createGroup, emptyState, setProfile } from '@hisabna/app-core';
 import { GROUP_ID, groupState, ME, pressKeys, saveState } from './helpers/expense';
 import { doubleTap } from './helpers/double-tap';
 
 const NEW = `/groups/${GROUP_ID}/expense/new`;
+
+afterEach(() => jest.restoreAllMocks());
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -189,4 +193,76 @@ test('in a group of one, Other and Multiple are off', async () => {
   await fireEvent.changeText(screen.getByLabelText('Description'), 'Lunch');
   expect(screen.getByText("This expense only involves you, so it doesn't change any balance.")).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Save expense' })).toBeDisabled();
+});
+
+test('typing the description: one cursor, and the number pad steps aside for the keyboard', async () => {
+  const kb = mockKeyboard();
+  await renderRouter('./app', { initialUrl: NEW });
+  await screen.findByText('Villa 14 flatmates');
+  await fireEvent(screen.getByLabelText('Description'), 'focus');
+  expect(screen.queryByTestId('amount-cursor', { includeHiddenElements: true })).toBeNull();
+  // A hardware keyboard shows no on-screen keyboard: the pad stays.
+  expect(screen.getByLabelText('Decimal point')).toBeTruthy();
+  await kb.show();
+  expect(screen.queryByLabelText('Decimal point')).toBeNull();
+  await kb.hide();
+  expect(screen.getByLabelText('Decimal point')).toBeTruthy();
+  kb.restore();
+});
+
+test('tapping the amount leaves the description and brings back the cursor and the pad', async () => {
+  const kb = mockKeyboard();
+  await renderRouter('./app', { initialUrl: NEW });
+  await screen.findByText('Villa 14 flatmates');
+  await fireEvent(screen.getByLabelText('Description'), 'focus');
+  await kb.show();
+  await fireEvent.press(screen.getByLabelText('Amount, QAR 0'));
+  expect(screen.getByLabelText('Decimal point')).toBeTruthy();
+  expect(screen.getByTestId('amount-cursor', { includeHiddenElements: true })).toBeTruthy();
+  kb.restore();
+});
+
+test('form errors show under the amount, above the description, so the pad never hides them', async () => {
+  await renderRouter('./app', { initialUrl: NEW });
+  await screen.findByText('Villa 14 flatmates');
+  await pressKeys(['1', '0', '0']);
+  await fireEvent.changeText(screen.getByLabelText('Description'), 'a'.repeat(81));
+  await fireEvent.press(screen.getByRole('button', { name: 'Multiple' }));
+  await screen.findByText('Who paid?');
+  await fireEvent.changeText(screen.getByLabelText('You paid'), '40');
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  const error = await screen.findByText(/You are QAR 60\.00 short\./);
+  const tree = JSON.stringify(screen.toJSON());
+  expect(tree.indexOf('You are QAR 60.00 short.')).toBeLessThan(tree.indexOf('"Description"'));
+  expect(error).toBeTruthy();
+});
+
+test('when the keyboard goes away without the field losing focus (Android Back), the cursor comes back with the pad', async () => {
+  const kb = mockKeyboard();
+  await renderRouter('./app', { initialUrl: NEW });
+  await screen.findByText('Villa 14 flatmates');
+  await fireEvent(screen.getByLabelText('Description'), 'focus');
+  await kb.show();
+  await kb.hide();
+  expect(screen.getByLabelText('Decimal point')).toBeTruthy();
+  expect(screen.getByTestId('amount-cursor', { includeHiddenElements: true })).toBeTruthy();
+});
+
+test('a small bar from a hardware keyboard does not hide the number pad', async () => {
+  const kb = mockKeyboard();
+  await renderRouter('./app', { initialUrl: NEW });
+  await screen.findByText('Villa 14 flatmates');
+  await fireEvent(screen.getByLabelText('Description'), 'focus');
+  await kb.show(55);
+  expect(screen.getByLabelText('Decimal point')).toBeTruthy();
+});
+
+test('tapping the amount closes the keyboard and says so to screen readers', async () => {
+  const dismiss = jest.spyOn(Keyboard, 'dismiss');
+  await renderRouter('./app', { initialUrl: NEW });
+  await screen.findByText('Villa 14 flatmates');
+  const amount = screen.getByLabelText('Amount, QAR 0');
+  expect(amount.props.accessibilityHint).toBe('Closes the keyboard');
+  await fireEvent.press(amount);
+  expect(dismiss).toHaveBeenCalled();
 });

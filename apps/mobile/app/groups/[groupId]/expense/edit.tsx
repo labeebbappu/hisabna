@@ -48,6 +48,7 @@ export default function EditExpenseScreen() {
       onSave={() => update((s) => editExpense(s, entryId, draft, now()))}
       onSaved={toDetail}
       extra={card}
+      extraHint="See what will change"
     />
   );
 }
