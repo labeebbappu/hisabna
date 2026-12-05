@@ -169,14 +169,26 @@ export function newDraft(group: Group, me: PersonId, today: string): ExpenseDraf
   };
 }
 
-/** Switch between Equal and Exact, keeping who is included. Exact amounts start empty. */
-export function switchSplitMethod(draft: ExpenseDraft, method: 'equal' | 'exact'): ExpenseDraft {
+/** The draft split equally between every member, in join order: the only split the form offers. */
+export function everyoneSplit(draft: ExpenseDraft, group: Group): ExpenseDraft {
+  const everyone = membersInOrder(group).map((m) => m.id);
   const split = draft.split;
-  if (split.method === method) return draft;
-  if (split.method === 'equal') {
-    return { ...draft, split: { method: 'exact', amounts: Object.fromEntries(split.included.map((id) => [id, ''])) } };
-  }
-  return { ...draft, split: { method: 'equal', included: Object.keys(split.amounts) } };
+  if (split.method === 'equal' && split.included.join('\n') === everyone.join('\n')) return draft;
+  return { ...draft, split: { method: 'equal', included: everyone } };
+}
+
+/** Which of the form's payer buttons is chosen: You, Other or Multiple. */
+export type PayerChoice = 'you' | 'other' | 'multiple';
+
+export function payerChoice(paidBy: PaidBy, me: PersonId): PayerChoice {
+  if (paidBy.mode === 'multiple') return 'multiple';
+  return paidBy.personId === me ? 'you' : 'other';
+}
+
+/** Switch to several payers; the current payer starts with the whole amount, so a second payer only needs their share moved over. */
+export function toMultiplePayers(draft: ExpenseDraft): ExpenseDraft {
+  if (draft.paidBy.mode === 'multiple') return draft;
+  return { ...draft, paidBy: { mode: 'multiple', amounts: { [draft.paidBy.personId]: draft.amountText } } };
 }
 
 /** Validate a draft and compute everything the Add expense screens show. Never throws for user input. */
