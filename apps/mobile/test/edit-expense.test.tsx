@@ -4,6 +4,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { STATE_KEY } from '../src/store';
 import { doubleTap } from './helpers/double-tap';
 import { mockKeyboard } from './helpers/keyboard';
+import { ScrollView } from 'react-native';
 import { pressKeys } from './helpers/expense';
 import { GROUP_ID, ME, noEntries, SARA, save, villa14 } from './helpers/settle';
 
@@ -15,6 +16,8 @@ async function retype(amount: string[]) {
   for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByLabelText('Delete'));
   await pressKeys(amount);
 }
+
+afterEach(() => jest.restoreAllMocks());
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -158,13 +161,15 @@ test('when the What will change card is out of view, a button above the pad scro
   // Lay out a short viewport with the card below it.
   await fireEvent(screen.getByTestId('expense-form-scroll'), 'layout', { nativeEvent: { layout: { height: 300 } } });
   await fireEvent(screen.getByTestId('form-extra'), 'layout', { nativeEvent: { layout: { y: 500, height: 200 } } });
-  const hint = screen.getByRole('button', { name: 'See what will change' });
+  expect(screen.getByRole('button', { name: 'See what will change' })).toBeTruthy();
   // While the on-screen keyboard is up the hint steps aside with the pad.
   await kb.show();
   expect(screen.queryByRole('button', { name: 'See what will change' })).toBeNull();
   await kb.hide();
   kb.restore();
-  await fireEvent.press(hint);
+  const scrollToEnd = jest.spyOn(ScrollView.prototype as unknown as { scrollToEnd: () => void }, 'scrollToEnd');
+  await fireEvent.press(screen.getByRole('button', { name: 'See what will change' }));
+  expect(scrollToEnd).toHaveBeenCalled();
   await fireEvent.scroll(screen.getByTestId('expense-form-scroll'), {
     nativeEvent: { contentOffset: { y: 420 }, contentSize: { height: 720 }, layoutMeasurement: { height: 300 } },
   });

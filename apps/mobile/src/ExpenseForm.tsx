@@ -1,7 +1,7 @@
 import { AppError, applyKey, parseAmountField, payerChoice, personName, toMultiplePayers } from '@hisabna/app-core';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { membersInOrder, previewLine, useDraft } from './draft';
 import { haptic } from './haptics';
 import { FadeIn, Pop, PressScale } from './motion';
@@ -16,6 +16,9 @@ import { NumberPad } from './ui/NumberPad';
 import { Screen } from './ui/Screen';
 import { TextField } from './ui/TextField';
 import { TopBar } from './ui/TopBar';
+
+/** Shorter than this is a hardware keyboard's shortcut bar, not a keyboard covering the pad. */
+const KEYBOARD_MIN_HEIGHT = 120;
 
 /**
  * The expense form shared by Add expense and Edit expense: amount pad, description, the You / Other / Multiple payer buttons and the everyone split line.
@@ -49,11 +52,19 @@ export function ExpenseForm({
   const currency = group.currency;
   // While the description has focus, its own cursor is the only one shown.
   const [typing, setTyping] = useState(false);
-  // While the on-screen keyboard is up, the number pad steps aside. A hardware keyboard shows none, so the pad stays.
+  // While the on-screen keyboard is up, the number pad steps aside. A hardware keyboard shows none (or only a small
+  // shortcut bar), so the pad stays. iOS sends "will" events as the keyboard starts to move; Android only "did".
   const [keyboardUp, setKeyboardUp] = useState(false);
   useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', () => setKeyboardUp(true));
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardUp(false));
+    const ios = Platform.OS === 'ios';
+    const shown = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) =>
+      setKeyboardUp(e.endCoordinates.height > KEYBOARD_MIN_HEIGHT),
+    );
+    // Android's Back closes the keyboard without leaving the field: show the amount cursor again too.
+    const hidden = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => {
+      setKeyboardUp(false);
+      setTyping(false);
+    });
     return () => {
       shown.remove();
       hidden.remove();
@@ -136,6 +147,7 @@ export function ExpenseForm({
           style={styles.amountRow}
           accessible
           accessibilityLabel={`Amount, ${currency} ${amountShown}`}
+          accessibilityHint="Closes the keyboard"
           onPress={() => {
             Keyboard.dismiss();
             setTyping(false);
