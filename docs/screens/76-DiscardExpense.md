@@ -1,5 +1,7 @@
 # Discard expense
 
+> **Update 2026-12-05:** the built Add expense form has no split chip. Paid by is You / Other / Multiple, and every bill splits equally between everyone. See [06-AddExpense.md](06-AddExpense.md).
+
 ![Discard expense](76-DiscardExpense.png)
 
 **Screen ID:** State of S-EXP-01. **Flow:** Add expense

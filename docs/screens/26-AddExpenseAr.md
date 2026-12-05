@@ -1,5 +1,7 @@
 # Add expense (Arabic)
 
+> **Update 2026-12-05:** the built Add expense form has no split chip. Paid by is You / Other / Multiple, and every bill splits equally between everyone. See [06-AddExpense.md](06-AddExpense.md).
+
 ![Add expense (Arabic)](26-AddExpenseAr.png)
 
 **Screen ID:** S-EXP-01 (Arabic, RTL). **Flow:** Add an expense.
