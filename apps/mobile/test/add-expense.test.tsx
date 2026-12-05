@@ -184,4 +184,9 @@ test('in a group of one, Other and Multiple are off', async () => {
   expect(screen.getByRole('button', { name: 'Other' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Multiple' })).toBeDisabled();
   expect(screen.getByText('Split equally between everyone · 1 person')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'You' })).toBeSelected();
+  await pressKeys(['5', '0']);
+  await fireEvent.changeText(screen.getByLabelText('Description'), 'Lunch');
+  expect(screen.getByText("This expense only involves you, so it doesn't change any balance.")).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save expense' })).toBeDisabled();
 });

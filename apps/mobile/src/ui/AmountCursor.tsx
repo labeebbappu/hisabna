@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import { useReducedMotion } from '../motion';
-import { colors } from '../theme';
+import { colors, space } from '../theme';
 
 /**
  * A blinking bar after an amount typed on the app's number pad, so it reads as a field you type into.
@@ -35,5 +35,6 @@ export function AmountCursor({ height }: { height: number }) {
 }
 
 const styles = StyleSheet.create({
-  cursor: { width: 2, borderRadius: 1, backgroundColor: colors.accent },
+  // The amount rows space their items 12 apart; pull the caret back so it sits against the digits.
+  cursor: { width: 2, marginLeft: -space['space-2'], borderRadius: 1, backgroundColor: colors.accent },
 });

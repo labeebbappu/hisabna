@@ -45,19 +45,29 @@ export function ExpenseForm({
   const currency = group.currency;
 
   const paidBy = draft.paidBy;
-  const choice = payerChoice(paidBy, me);
   const [pickingOther, setPickingOther] = useState(false);
   const others = membersInOrder(group).filter((m) => m.id !== me);
   // In multiple mode, a ticked payer with a blank or zero amount has paid nothing, so is not counted.
-  const payerCount =
+  const realPayers =
     paidBy.mode === 'one'
-      ? 1
-      : Object.values(paidBy.amounts).filter((text) => {
-          const parsed = parseAmountField(text, currency);
-          return parsed.ok && parsed.minor > 0n;
-        }).length;
-  const otherLabel = paidBy.mode === 'one' && choice === 'other' ? personName(group, paidBy.personId, me) : 'Other';
-  const multipleLabel = choice === 'multiple' && payerCount >= 2 ? `${payerCount} people` : 'Multiple';
+      ? [paidBy.personId]
+      : Object.entries(paidBy.amounts)
+          .filter(([, text]) => {
+            const parsed = parseAmountField(text, currency);
+            return parsed.ok && parsed.minor > 0n;
+          })
+          .map(([id]) => id);
+  // Several ticked but one real payer who covers the whole bill reads as that one person, however the page was left.
+  const [solePayer] = realPayers;
+  const shownPayer =
+    paidBy.mode === 'one'
+      ? paidBy.personId
+      : realPayers.length === 1 && check.payers.error === null && check.total !== null
+        ? solePayer
+        : undefined;
+  const choice = shownPayer === undefined ? 'multiple' : payerChoice({ mode: 'one', personId: shownPayer }, me);
+  const otherLabel = choice === 'other' && shownPayer !== undefined ? personName(group, shownPayer, me) : 'Other';
+  const multipleLabel = choice === 'multiple' && realPayers.length >= 2 ? `${realPayers.length} people` : 'Multiple';
   const everyone = group.members.length;
   const splitLine = `Split equally between everyone · ${everyone} ${everyone === 1 ? 'person' : 'people'}`;
 

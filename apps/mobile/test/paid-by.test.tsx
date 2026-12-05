@@ -83,3 +83,20 @@ test('a decimal-pad amount with a comma or leading dot is accepted', async () =>
   expect(screen.getByText('Payments add up to the total')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
 });
+
+test('Back with amounts that fall short keeps Multiple and shows the error', async () => {
+  await openPaidBy();
+  await fireEvent.changeText(screen.getByLabelText('You paid'), '50');
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(await screen.findByRole('button', { name: 'Multiple' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'You' })).not.toBeSelected();
+  expect(screen.getByText(/You are QAR 50\.00 short\./)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save expense' })).toBeDisabled();
+});
+
+test('Back with only you paying the whole amount shows You', async () => {
+  await openPaidBy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(await screen.findByRole('button', { name: 'You' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'Multiple' })).not.toBeSelected();
+});

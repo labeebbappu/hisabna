@@ -1,4 +1,4 @@
-import { formatMoney, type PaidBy, parseAmountField, personName, toMultiplePayers } from '@hisabna/app-core';
+import { formatMoney, type PaidBy, personName, toMultiplePayers } from '@hisabna/app-core';
 import { useEffect, useRef } from 'react';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -18,26 +18,13 @@ export default function PaidByScreen() {
   const setPaidBy = (fn: (p: PaidBy) => PaidBy) => setDraft((d) => ({ ...d, paidBy: fn(d.paidBy) }));
 
   // The form's Multiple button switches the draft first; a page opened another way switches on arrival.
-  // Only on arrival: Done may switch back to one payer just before the page closes.
+  // Only on arrival, so the page never fights a later change to the draft.
   const arrived = useRef(false);
   useEffect(() => {
     if (arrived.current) return;
     arrived.current = true;
     if (paidBy.mode === 'one') setDraft(toMultiplePayers);
   }, [paidBy.mode, setDraft]);
-
-  // One real payer is just "paid by that person": the form then shows You or their name, not Multiple.
-  const done = () => {
-    if (paidBy.mode === 'multiple') {
-      const real = Object.entries(paidBy.amounts).filter(([, text]) => {
-        const parsed = parseAmountField(text, currency);
-        return parsed.ok && parsed.minor > 0n;
-      });
-      const [only] = real;
-      if (real.length === 1 && only) setPaidBy(() => ({ mode: 'one', personId: only[0] }));
-    }
-    router.back();
-  };
 
   const toggle = (id: string) =>
     setPaidBy((p) => {
@@ -58,7 +45,7 @@ export default function PaidByScreen() {
 
   return (
     <Screen>
-      <TopBar title="Who paid?" onBack={done} />
+      <TopBar title="Who paid?" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {paidBy.mode === 'multiple' ? (
           <>
@@ -102,7 +89,7 @@ export default function PaidByScreen() {
         ) : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Button label="Done" onPress={done} disabled={check.payers.error !== null} />
+        <Button label="Done" onPress={() => router.back()} disabled={check.payers.error !== null} />
       </View>
     </Screen>
   );
