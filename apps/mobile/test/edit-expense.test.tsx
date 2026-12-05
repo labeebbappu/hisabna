@@ -122,3 +122,27 @@ test('an expense split between only some people is re-split between everyone whe
   const e = (await stored()).entries.find((x) => x.id === 'taxi');
   expect(e?.kind === 'expense' ? e.splitWith : null).toEqual([ME, SARA, 'omar']);
 });
+
+test('editing a bill Sara paid shows her name on Other, selected', async () => {
+  await save(villa14());
+  await renderRouter('./app', { initialUrl: EDIT('kahramaa') });
+  await screen.findByText('Edit expense');
+  expect(screen.getByRole('button', { name: 'Sara' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'You' })).not.toBeSelected();
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+});
+
+test('editing a bill two people paid shows Multiple as 2 people, unchanged', async () => {
+  const base = noEntries();
+  const draft = {
+    ...newDraft(getGroup(base, GROUP_ID), ME, '2026-12-01'),
+    description: 'Dinner',
+    amountText: '200',
+    paidBy: { mode: 'multiple' as const, amounts: { [ME]: '50', [SARA]: '150' } },
+  };
+  await save(addExpense(base, GROUP_ID, draft, 'dinner', 10));
+  await renderRouter('./app', { initialUrl: EDIT('dinner') });
+  await screen.findByText('Edit expense');
+  expect(screen.getByRole('button', { name: '2 people' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+});
