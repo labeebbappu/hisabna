@@ -6,6 +6,7 @@ import { membersInOrder, previewLine, useDraft } from './draft';
 import { haptic } from './haptics';
 import { FadeIn, Pop } from './motion';
 import { colors, radius, space, type } from './theme';
+import { AmountCursor } from './ui/AmountCursor';
 import { Banner } from './ui/Banner';
 import { Button } from './ui/Button';
 import { ChoiceSheet } from './ui/ChoiceSheet';
@@ -98,6 +99,7 @@ export function ExpenseForm({
               {amountShown}
             </Text>
           </Pop>
+          <AmountCursor height={64} />
         </View>
         <TextField
           label="Description"

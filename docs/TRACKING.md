@@ -140,3 +140,17 @@ each change old → new, deleted, restored). Expenses can be edited with the Add
 5 seconds and a "Deleted (N)" list restores any entry exactly. Deleted entries count nowhere (balances, Home,
 statements, PDF). Saved state stays `version: 1`: entries gain optional `deletedAt`, `history` and, for Equal
 splits, `splitWith` (who the split was between, since rows with a zero share are not kept).
+
+# Simpler Add expense
+
+Branch: `feat/simple-expense`. Spec: `docs/superpowers/specs/2026-12-05-simple-expense-design.md`;
+plan: `docs/superpowers/plans/2026-12-05-simple-expense.md`.
+Paid by is three buttons on the Add/Edit expense form: You (default), Other (a "Who paid?" sheet of the other members;
+the button then shows their name) and Multiple (the Who paid? page with an amount per person, e.g. 200 = A 50 + B 150;
+the button then shows "N people"; one real payer goes back to You or their name). Other and Multiple are off in a
+group of one. Decided 2026-12-05: every expense splits equally between all current members; the Split page and the
+Exact split choice are gone from the app (app-core still reads saved Exact splits). Editing an older expense re-splits
+it between today's members. A blinking cursor follows the amount on Add/Edit expense and Record a payment (solid under
+Reduce motion, hidden from screen readers).
+
+Owed: device check of the three buttons, the sheet and the cursor (simulator and Android).

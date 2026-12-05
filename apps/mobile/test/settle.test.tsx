@@ -23,6 +23,8 @@ async function press(...keys: string[]) {
 test('prefills what I owe and recording it settles my debt', async () => {
   await openFromBalances();
   expect(screen.getByText('43.34')).toBeTruthy();
+  expect(screen.getByTestId('amount-cursor', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByLabelText('Amount, QAR 43.34')).toBeTruthy();
   expect(screen.getByLabelText('Fawran').props.accessibilityState).toMatchObject({ selected: true });
   expect(screen.getByText(/Hisabna doesn't move money\. Pay in your bank app, then record it here\./)).toBeTruthy();
 

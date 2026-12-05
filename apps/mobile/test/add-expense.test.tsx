@@ -16,6 +16,8 @@ beforeEach(async () => {
 test('shows the group, the defaults and the equal split preview', async () => {
   await renderRouter('./app', { initialUrl: NEW });
   expect(await screen.findByText('Villa 14 flatmates')).toBeTruthy();
+  expect(screen.getByTestId('amount-cursor', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByLabelText('Amount, QAR 0')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'You' })).toBeSelected();
   expect(screen.getByRole('button', { name: 'Other' })).not.toBeSelected();
   expect(screen.getByRole('button', { name: 'Multiple' })).not.toBeSelected();
