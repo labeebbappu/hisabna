@@ -12,20 +12,12 @@ async function openPaidBy() {
   await screen.findByText('Villa 14 flatmates');
   await pressKeys(['1', '0', '0']);
   await fireEvent.changeText(screen.getByLabelText('Description'), 'Karahi dinner');
-  await fireEvent.press(screen.getByRole('button', { name: 'Paid by You' }));
-  await screen.findByRole('button', { name: 'Multiple people' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Multiple' }));
+  await screen.findByText('Who paid?');
 }
-
-test('one person: choosing Sara makes her the payer', async () => {
-  await openPaidBy();
-  await fireEvent.press(screen.getByRole('radio', { name: 'Sara' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-  expect(await screen.findByRole('button', { name: 'Paid by Sara' })).toBeTruthy();
-});
 
 test('multiple payers that fall short block Done', async () => {
   await openPaidBy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Multiple people' }));
   expect(screen.getByText(/Enter what each person paid\. The amounts must add up to QAR 100\.00\.$/)).toBeTruthy();
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Sara' }));
   await fireEvent.changeText(screen.getByLabelText('You paid'), '60.00');
@@ -38,7 +30,6 @@ test('multiple payers that fall short block Done', async () => {
 
 test('multiple payers that add up enable Done and set the chip', async () => {
   await openPaidBy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Multiple people' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Sara' }));
   await fireEvent.changeText(screen.getByLabelText('You paid'), '60.00');
   await fireEvent.changeText(screen.getByLabelText('Sara paid'), '40.00');
@@ -46,13 +37,12 @@ test('multiple payers that add up enable Done and set the chip', async () => {
   expect(screen.getByText('Payments add up to the total')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-  expect(await screen.findByRole('button', { name: 'Paid by 2 people' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: '2 people' })).toBeSelected();
   expect(screen.getByRole('button', { name: 'Save expense' })).toBeEnabled();
 });
 
 test('the rounding note comes from the split check: the top payer gets the extra', async () => {
   await openPaidBy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Multiple people' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Sara' }));
   await fireEvent.changeText(screen.getByLabelText('You paid'), '60.00');
   await fireEvent.changeText(screen.getByLabelText('Sara paid'), '40.00');
@@ -67,30 +57,46 @@ test('no rounding note when the split divides evenly', async () => {
   await renderRouter('./app', { initialUrl: `/groups/${GROUP_ID}/expense/new` });
   await screen.findByText('Villa 14 flatmates');
   await pressKeys(['9', '9']);
-  await fireEvent.press(screen.getByRole('button', { name: 'Paid by You' }));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Multiple people' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Multiple' }));
+  await screen.findByText('Who paid?');
 
   expect(screen.queryByText(/extra/)).toBeNull();
 });
 
-test('a ticked payer with a blank amount is not counted on the chip', async () => {
+test('a ticked payer with a blank amount is not counted: one real payer goes back to You', async () => {
   await openPaidBy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Multiple people' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Sara' }));
   await fireEvent.changeText(screen.getByLabelText('You paid'), '100.00');
 
   expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-  expect(await screen.findByRole('button', { name: 'Paid by You' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'You' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'Multiple' })).not.toBeSelected();
 });
 
 test('a decimal-pad amount with a comma or leading dot is accepted', async () => {
   await openPaidBy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Multiple people' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Sara' }));
   await fireEvent.changeText(screen.getByLabelText('You paid'), '99,5');
   await fireEvent.changeText(screen.getByLabelText('Sara paid'), '.5');
 
   expect(screen.getByText('Payments add up to the total')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled();
+});
+
+test('Back with amounts that fall short keeps Multiple and shows the error', async () => {
+  await openPaidBy();
+  await fireEvent.changeText(screen.getByLabelText('You paid'), '50');
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(await screen.findByRole('button', { name: 'Multiple' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'You' })).not.toBeSelected();
+  expect(screen.getByText(/You are QAR 50\.00 short\./)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save expense' })).toBeDisabled();
+});
+
+test('Back with only you paying the whole amount shows You', async () => {
+  await openPaidBy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(await screen.findByRole('button', { name: 'You' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'Multiple' })).not.toBeSelected();
 });

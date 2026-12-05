@@ -8,7 +8,9 @@ import {
   getGroup,
   newDraft,
   setProfile,
-  switchSplitMethod,
+  everyoneSplit,
+  payerChoice,
+  toMultiplePayers,
 } from '../src/index.js';
 import type { AppState, ExpenseDraft, ExpenseEntry, Group } from '../src/index.js';
 import type { CurrencyCode } from '@hisabna/money';
@@ -303,21 +305,47 @@ describe('checkDraft: exact split', () => {
   });
 });
 
-describe('switchSplitMethod', () => {
-  it('keeps who is included in both directions', () => {
+describe('everyoneSplit', () => {
+  it('re-splits a subset equally between every member, in join order', () => {
     const { group } = setup();
-    const d = draftOf(group, { split: { method: 'equal', included: ['me', 'sara'] } });
-    const exact = switchSplitMethod(d, 'exact');
-    expect(exact.split.method).toBe('exact');
-    expect(exact.split.method === 'exact' && Object.keys(exact.split.amounts).sort()).toEqual(['me', 'sara']);
-    const back = switchSplitMethod(exact, 'equal');
-    expect(back.split).toEqual({ method: 'equal', included: ['me', 'sara'] });
+    const d = everyoneSplit(draftOf(group, { split: { method: 'equal', included: ['sara'] } }), group);
+    expect(d.split).toEqual({ method: 'equal', included: ['me', 'sara', 'omar'] });
+    expect(everyoneSplit(d, group)).toBe(d);
   });
 
-  it('returns the draft unchanged for the same method', () => {
+  it('turns an exact split into an equal one over everyone', () => {
     const { group } = setup();
-    const d = draftOf(group, {});
-    expect(switchSplitMethod(d, 'equal')).toBe(d);
+    const d = everyoneSplit(draftOf(group, { split: { method: 'exact', amounts: { me: '1', sara: '2' } } }), group);
+    expect(d.split).toEqual({ method: 'equal', included: ['me', 'sara', 'omar'] });
+  });
+
+  it('saves splitWith as every member', () => {
+    const { s, group } = setup();
+    const d = everyoneSplit(draftOf(group, { amountText: '90', split: { method: 'equal', included: ['me', 'sara'] } }), group);
+    const after = addExpense(s, 'g1', d, 'e1', 5000);
+    expect((after.entries[0] as ExpenseEntry).splitWith).toEqual(['me', 'sara', 'omar']);
+  });
+});
+
+describe('payerChoice', () => {
+  it('is you, other or multiple', () => {
+    expect(payerChoice({ mode: 'one', personId: 'me' }, 'me')).toBe('you');
+    expect(payerChoice({ mode: 'one', personId: 'sara' }, 'me')).toBe('other');
+    expect(payerChoice({ mode: 'multiple', amounts: {} }, 'me')).toBe('multiple');
+  });
+});
+
+describe('toMultiplePayers', () => {
+  it('starts the current payer with the whole amount', () => {
+    const { group } = setup();
+    const d = toMultiplePayers(draftOf(group, { amountText: '200', paidBy: { mode: 'one', personId: 'sara' } }));
+    expect(d.paidBy).toEqual({ mode: 'multiple', amounts: { sara: '200' } });
+  });
+
+  it('leaves a multiple draft unchanged', () => {
+    const { group } = setup();
+    const d = draftOf(group, { paidBy: { mode: 'multiple', amounts: { me: '50' } } });
+    expect(toMultiplePayers(d)).toBe(d);
   });
 });
 

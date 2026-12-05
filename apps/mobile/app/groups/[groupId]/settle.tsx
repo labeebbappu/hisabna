@@ -18,6 +18,7 @@ import { haptic } from '@/haptics';
 import { useStore } from '@/store';
 import { Pop } from '@/motion';
 import { colors, radius, space, type } from '@/theme';
+import { AmountCursor } from '@/ui/AmountCursor';
 import { Avatar } from '@/ui/Avatar';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
@@ -109,6 +110,7 @@ export default function SettleScreen() {
                 {amountText || '0'}
               </Text>
             </Pop>
+            <AmountCursor height={60} />
           </View>
         </View>
 

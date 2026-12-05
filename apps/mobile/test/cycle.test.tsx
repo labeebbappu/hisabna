@@ -30,14 +30,13 @@ test('the one-phone cycle: profile, group, expense, settle up, settled', async (
 
   // 3. Sara paid 100.00 for Dinner, split equally: I owe her 50.00.
   await fireEvent.press(screen.getByLabelText('Add expense'));
-  await screen.findByRole('button', { name: 'Paid by You' });
+  await screen.findByRole('button', { name: 'You' });
   await pressKeys(['1', '0', '0']);
   await fireEvent.changeText(screen.getByLabelText('Description'), 'Dinner');
-  await fireEvent.press(screen.getByRole('button', { name: 'Paid by You' }));
-  await fireEvent.press(await screen.findByRole('radio', { name: 'Sara' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-  expect(await screen.findByRole('button', { name: 'Paid by Sara' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Split equally · 2 people' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Other' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Sara' }));
+  expect(await screen.findByRole('button', { name: 'Sara' })).toBeSelected();
+  expect(screen.getByText('Split equally between everyone · 2 people')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Save expense' }));
   expect(await screen.findByText('↑ You owe Sara')).toBeTruthy();
   // The balance card comes first; the Dinner row also shows my QAR 50.00 share.

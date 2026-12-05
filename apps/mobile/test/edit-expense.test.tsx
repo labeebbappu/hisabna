@@ -1,10 +1,10 @@
-import { createGroup, deserialize, recordPayment } from '@hisabna/app-core';
+import { addExpense, createGroup, deserialize, getGroup, newDraft, recordPayment } from '@hisabna/app-core';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { STATE_KEY } from '../src/store';
 import { doubleTap } from './helpers/double-tap';
 import { pressKeys } from './helpers/expense';
-import { GROUP_ID, ME, SARA, save, villa14 } from './helpers/settle';
+import { GROUP_ID, ME, noEntries, SARA, save, villa14 } from './helpers/settle';
 
 const EDIT = (id: string) => `/groups/${GROUP_ID}/expense/edit?entryId=${id}`;
 const stored = async () => deserialize((await AsyncStorage.getItem(STATE_KEY)) ?? '');
@@ -34,8 +34,8 @@ test('shows the expense prefilled; Save changes stays off until something change
   expect(await screen.findByText('Edit expense')).toBeTruthy();
   expect(screen.getByLabelText('Amount, QAR 100.00')).toBeTruthy();
   expect(screen.getByLabelText('Description').props.value).toBe('Karahi dinner');
-  expect(screen.getByRole('button', { name: 'Paid by You' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Split equally · 3 people' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'You' })).toBeSelected();
+  expect(screen.getByText('Split equally between everyone · 3 people')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   expect(screen.queryByText('What will change')).toBeNull();
 });
@@ -62,12 +62,15 @@ test('choosing a new payer keeps the edit draft', async () => {
   await renderRouter('./app', { initialUrl: EDIT('karahi') });
   await screen.findByText('Edit expense');
   await fireEvent.changeText(screen.getByLabelText('Description'), 'Karahi');
-  await fireEvent.press(screen.getByRole('button', { name: 'Paid by You' }));
-  await fireEvent.press(screen.getByRole('radio', { name: 'Sara' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Multiple' }));
+  await screen.findByText('Who paid?');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Sara' }));
+  await fireEvent.changeText(screen.getByLabelText('You paid'), '40');
+  await fireEvent.changeText(screen.getByLabelText('Sara paid'), '60');
   await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
   expect(await screen.findByText('Edit expense')).toBeTruthy();
   expect(screen.getByLabelText('Description').props.value).toBe('Karahi');
-  expect(screen.getByRole('button', { name: 'Paid by Sara' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: '2 people' })).toBeSelected();
   expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
 });
 
@@ -99,4 +102,47 @@ test('an expense opened for editing under another group cannot be edited', async
   await save(s);
   await renderRouter('./app', { initialUrl: '/groups/trip/expense/edit?entryId=karahi' });
   expect(await screen.findByText('This entry no longer exists.')).toBeTruthy();
+});
+
+test('an expense split between only some people is re-split between everyone when edited', async () => {
+  const base = noEntries();
+  const draft = {
+    ...newDraft(getGroup(base, GROUP_ID), ME, '2026-12-01'),
+    description: 'Taxi',
+    amountText: '30',
+    split: { method: 'equal' as const, included: [ME, SARA] },
+  };
+  await save(addExpense(base, GROUP_ID, draft, 'taxi', 10));
+  await renderRouter('./app', { initialUrl: EDIT('taxi') });
+  await screen.findByText('Edit expense');
+  expect(screen.getByText('Split equally between everyone · 3 people')).toBeTruthy();
+  expect(screen.getByText('What will change')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+  await waitFor(() => expect(screen).toHavePathname(`/groups/${GROUP_ID}/entries/taxi`));
+  const e = (await stored()).entries.find((x) => x.id === 'taxi');
+  expect(e?.kind === 'expense' ? e.splitWith : null).toEqual([ME, SARA, 'omar']);
+});
+
+test('editing a bill Sara paid shows her name on Other, selected', async () => {
+  await save(villa14());
+  await renderRouter('./app', { initialUrl: EDIT('kahramaa') });
+  await screen.findByText('Edit expense');
+  expect(screen.getByRole('button', { name: 'Sara' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'You' })).not.toBeSelected();
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+});
+
+test('editing a bill two people paid shows Multiple as 2 people, unchanged', async () => {
+  const base = noEntries();
+  const draft = {
+    ...newDraft(getGroup(base, GROUP_ID), ME, '2026-12-01'),
+    description: 'Dinner',
+    amountText: '200',
+    paidBy: { mode: 'multiple' as const, amounts: { [ME]: '50', [SARA]: '150' } },
+  };
+  await save(addExpense(base, GROUP_ID, draft, 'dinner', 10));
+  await renderRouter('./app', { initialUrl: EDIT('dinner') });
+  await screen.findByText('Edit expense');
+  expect(screen.getByRole('button', { name: '2 people' })).toBeSelected();
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
 });

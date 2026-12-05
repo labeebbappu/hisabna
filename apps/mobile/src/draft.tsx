@@ -3,6 +3,7 @@ import {
   checkDraft,
   type DraftCheck,
   entryDraft,
+  everyoneSplit,
   type ExpenseDraft,
   formatMoney,
   getGroup,
@@ -67,7 +68,7 @@ function Ready({
 }
 
 /**
- * Holds one expense draft for the Add expense (or Edit expense), Paid by and Split screens of a group.
+ * Holds one expense draft for the Add expense (or Edit expense) and Paid by screens of a group.
  * With `entryId`, the draft starts as that saved expense, read once when the flow opens.
  */
 export function DraftProvider({ groupId, entryId, children }: { groupId: string; entryId?: string; children: ReactNode }) {
@@ -111,7 +112,8 @@ export function DraftProvider({ groupId, entryId, children }: { groupId: string;
       groupId={groupId}
       group={group}
       me={me}
-      initial={start.draft ?? newDraft(group, me, today())}
+      // Every expense is split equally between everyone in the group, edits included.
+      initial={everyoneSplit(start.draft ?? newDraft(group, me, today()), group)}
       editing={editing}
     >
       {children}
